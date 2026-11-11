@@ -31,6 +31,9 @@ export class ApiError extends Error {
 
 function detailMessage(data: unknown): string {
   if (!data || typeof data !== "object") return "Request failed";
+  if ("error_message" in data && typeof data.error_message === "string" && data.error_message.trim()) {
+    return data.error_message;
+  }
   const detail = "detail" in data ? data.detail : data;
   if (typeof detail === "string" && detail.trim()) return detail;
   if (Array.isArray(detail)) {

@@ -31,14 +31,14 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` for the queue shell, `http://localhost:3000/settings` for settings, and `http://localhost:3000/articles/1` for the article shell.
+Open `http://localhost:3000` for the reading queue, `http://localhost:3000/settings` for settings, and `http://localhost:3000/articles/1` for an article once the queue has items.
 
 ## Layout
 
 - [src/backend/app/models.py](src/backend/app/models.py) — `sources`, `articles`, `summaries`, `notes`, `messages`, `drafts`, `notion_saves`, `settings`
 - [src/backend/app/main.py](src/backend/app/main.py) — health check and the reading API
 - [src/backend/app/feeds.py](src/backend/app/feeds.py) — verified feed seed
-- [src/frontend/app](src/frontend/app) — empty App Router pages and the color tokens
+- [src/frontend/app](src/frontend/app) — queue, article workspace, and settings
 - [AGENTS.md](AGENTS.md) — vibe-coding rules
 - [.agents/skills/inshort-pilot/SKILL.md](.agents/skills/inshort-pilot/SKILL.md) — how to run and extend this prototype
 

@@ -1,4 +1,5 @@
-# Official Postgres image only. Do not switch this service to pgvector.
+# Postgres 18 stores data under /var/lib/postgresql/<major>. Mount that
+# parent directory, not /var/lib/postgresql/data.
 # Embeddings are out of this prototype. A later migration can move this same
 # database to the pgvector image and add vector columns.
 services:

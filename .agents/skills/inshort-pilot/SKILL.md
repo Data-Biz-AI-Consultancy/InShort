@@ -19,10 +19,10 @@ Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, em
 - [src/backend/app/models.py](../../../src/backend/app/models.py) defines the tables. [src/backend/app/db.py](../../../src/backend/app/db.py) opens a synchronous SQLAlchemy session and `create_all` on startup, then inserts `settings` id `1` when that row is missing.
 - [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health`, CORS for `http://localhost:3000`, and the reading API. Refresh is a button request, not a scheduler.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Each feed returned items on 2026-11-11. Datapreneur is `high`. The others are `normal`: Hipster Data Stack, Andrew Chen, Thriving in Engineering, The Engineering Manager, Code Like a Girl (Substack, not the Medium feed), Data Berlin, Engineering Leadership, and Towards Data Science (`https://towardsdatascience.com/feed`). Data Berlin is a roundup: the newsletter text is stored and links inside it are not fetched. LinkedIn and the Ray Dalio Substack are not seeded. A source whose newest item is more than 90 days old gets `freshness_note`.
-- [src/frontend/app](../../../src/frontend/app) has empty pages: `/` (queue), `/articles/[id]` (workspace), `/settings`. CSS variables are `--background` `#0A0B0E`, `--surface` `#161821`, `--gold` `#D4AF37`, `--cyan` `#00E5FF`, `--text` `#F0F3F6`, with Inter via `next/font`.
+- [src/frontend/app](../../../src/frontend/app) is the queue, article workspace, and settings. CSS variables are `--background` `#0A0B0E`, `--surface` `#161821`, `--gold` `#D4AF37`, `--cyan` `#00E5FF`, `--text` `#F0F3F6`, with Inter via `next/font`. The queue reads `source_name` and `priority` from each article.
 - [.env.example](../../../.env.example) has `DATABASE_URL` only. Ollama and Notion values live on the settings row, empty until the user enters them.
 
-Do not scaffold this stack again. The API routes are in place. Fill the frontend shells.
+Do not scaffold this stack again. Postgres 18 mounts `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
 
 ## Run locally
 
@@ -84,9 +84,9 @@ source .venv/bin/activate
 pytest
 ```
 
-## Leave for later work
+## Checked locally
 
-- Browser pass of the reading loop: refresh a verified feed, open an item, generate a summary, write a note, copy a draft, and confirm a failed Notion config shows an error.
+A browser pass on `http://localhost:3000` refreshed nine feeds (170 articles: 142 full, 28 partial), opened a Datapreneur article, saved a note and an editable draft, and showed `Notion token or database id is missing.` for a save with empty Notion settings. Summary generation without an Ollama key shows `Ollama API key is missing.` and does not store a summary. Clipboard copy failed inside the automated browser (`Could not copy the draft`); the draft itself was saved.
 
 Triage flags stay independent. Do not collapse them into one status. Do not hide partial or failed captures. Summaries of partial text say the source text was incomplete.
 
