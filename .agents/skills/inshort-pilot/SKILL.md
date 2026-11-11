@@ -16,9 +16,9 @@ Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, em
 ## What is already here
 
 - [docker-compose.yml](../../../docker-compose.yml) runs official `postgres:18.6` only.
-- [backend/app/models.py](../../../backend/app/models.py) defines the tables. [backend/app/db.py](../../../backend/app/db.py) opens a synchronous SQLAlchemy session and `create_all` on startup, then inserts `settings` id `1` when that row is missing.
-- [backend/app/main.py](../../../backend/app/main.py) exposes `GET /health` and allows the Next.js dev origin. It does not ingest, summarize, chat, draft, save to Notion, or export.
-- [frontend/app](../../../frontend/app) has empty pages: `/` (queue), `/articles/[id]` (workspace), `/settings`. CSS variables are `--background` `#0A0B0E`, `--surface` `#161821`, `--gold` `#D4AF37`, `--cyan` `#00E5FF`, `--text` `#F0F3F6`, with Inter via `next/font`.
+- [src/backend/app/models.py](../../../src/backend/app/models.py) defines the tables. [src/backend/app/db.py](../../../src/backend/app/db.py) opens a synchronous SQLAlchemy session and `create_all` on startup, then inserts `settings` id `1` when that row is missing.
+- [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health` and allows the Next.js dev origin. It does not ingest, summarize, chat, draft, save to Notion, or export.
+- [src/frontend/app](../../../src/frontend/app) has empty pages: `/` (queue), `/articles/[id]` (workspace), `/settings`. CSS variables are `--background` `#0A0B0E`, `--surface` `#161821`, `--gold` `#D4AF37`, `--cyan` `#00E5FF`, `--text` `#F0F3F6`, with Inter via `next/font`.
 - [.env.example](../../../.env.example) has `DATABASE_URL` only. Ollama and Notion values live on the settings row, empty until the user enters them.
 
 Do not scaffold this stack again. Fill the shells and add routes beside the existing app.
@@ -31,13 +31,13 @@ Requires Python 3.11 or newer (`sqlalchemy==2.1.8`). The system `python3` on som
 cp .env.example .env
 docker compose up -d
 
-cd backend
+cd src/backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8010
 
-cd frontend
+cd src/frontend
 npm install
 npm run dev
 ```
@@ -57,7 +57,7 @@ The app reads `DATABASE_URL` from the environment or the repo-root `.env`. It ha
 | `notion_saves` | `article_id`, `body`, `origin`, `status` (`success` or `failed`), `notion_url`, `error_message` |
 | `settings` | Singleton `id = 1`. `ollama_base_url` default `https://ollama.com/v1`, `ollama_api_key`, `ollama_model` default `gemma4:31b`, `include_instructions`, `skip_instructions`, `notion_token`, `notion_database_id` |
 
-Use [backend/app/db.py](../../../backend/app/db.py) `get_session` for new routes. Keep each backend module under about 400 lines. Likely later modules: `ingest`, `extract`, `summarize`, `notion`, `export`, and route modules. Add `httpx`, `feedparser`, and `trafilatura` only when those modules land, pinned to exact versions in both [requirements.txt](../../../backend/requirements.txt) and [pyproject.toml](../../../backend/pyproject.toml).
+Use [src/backend/app/db.py](../../../src/backend/app/db.py) `get_session` for new routes. Keep each backend module under about 400 lines. Likely later modules: `ingest`, `extract`, `summarize`, `notion`, `export`, and route modules. Add `httpx`, `feedparser`, and `trafilatura` only when those modules land, pinned to exact versions in both [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
 ## Leave for later work
 

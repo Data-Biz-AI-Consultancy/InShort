@@ -18,8 +18,8 @@ Postgres is the official `postgres` image in [docker-compose.yml](docker-compose
 
 ## Code
 
-- Backend modules stay under about 400 lines. Split new behavior into focused modules instead of growing [backend/app/main.py](backend/app/main.py).
-- Pin exact dependency versions in [backend/requirements.txt](backend/requirements.txt) and [backend/pyproject.toml](backend/pyproject.toml).
+- Backend modules stay under about 400 lines. Split new behavior into focused modules instead of growing [src/backend/app/main.py](src/backend/app/main.py).
+- Pin exact dependency versions in [src/backend/requirements.txt](src/backend/requirements.txt) and [src/backend/pyproject.toml](src/backend/pyproject.toml).
 - Every text file ends with exactly one newline.
 - When behavior or schema changes, update [README.md](README.md) and [SKILL.md](.agents/skills/inshort-pilot/SKILL.md) in the same change.
 - Use relative links in markdown.
