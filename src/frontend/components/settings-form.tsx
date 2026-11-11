@@ -93,7 +93,7 @@ export function SettingsForm() {
             ) : (
               <input
                 id={field.key}
-                type={field.key === "ollama_api_key" || field.key === "notion_token" ? "password" : "text"}
+                type="text"
                 autoComplete="off"
                 value={values[field.key]}
                 onChange={(event) => update(field.key, event.target.value)}

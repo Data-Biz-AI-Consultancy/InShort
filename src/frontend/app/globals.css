@@ -173,10 +173,19 @@ textarea {
 }
 
 .capture-partial,
-.capture-failed,
 .capture-warning,
 .error {
   color: var(--gold);
+}
+
+.capture-partial,
+.capture-failed {
+  border-color: var(--gold);
+}
+
+.capture-failed {
+  background: var(--gold);
+  color: var(--background);
 }
 
 .capture-warning,

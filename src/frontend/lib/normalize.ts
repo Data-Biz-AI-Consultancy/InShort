@@ -114,11 +114,18 @@ export function articleList(data: unknown): ArticleListItem[] {
   });
 }
 
+function numericId(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && /^\d+$/.test(value)) return Number(value);
+  return null;
+}
+
 function articleListItem(data: unknown): ArticleListItem | null {
   const record = unwrapRecord(data);
-  if (!record || typeof record.id !== "number") return null;
+  const id = record ? numericId(record.id) : null;
+  if (!record || id == null) return null;
   return {
-    id: record.id,
+    id,
     title: typeof record.title === "string" ? record.title : "",
     canonical_url: typeof record.canonical_url === "string" ? record.canonical_url : "",
     author: typeof record.author === "string" ? record.author : null,

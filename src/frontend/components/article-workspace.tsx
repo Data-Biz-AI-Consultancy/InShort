@@ -151,13 +151,18 @@ export function ArticleWorkspace({ articleId }: { articleId: string }) {
     setBusy("notion");
     setNotionUrl(null);
     setNotionError(null);
-    const result = await saveToNotion(articleId);
-    if (result.status === "success" && result.notion_url) {
-      setNotionUrl(result.notion_url);
-    } else {
-      setNotionError(result.error_message ?? "Notion save failed");
+    try {
+      const result = await saveToNotion(articleId);
+      if (result.status === "success" && result.notion_url) {
+        setNotionUrl(result.notion_url);
+      } else {
+        setNotionError(result.error_message ?? "Notion save failed");
+      }
+    } catch (err) {
+      setNotionError(errorMessage(err, "Notion save failed"));
+    } finally {
+      setBusy(null);
     }
-    setBusy(null);
   }
 
   if (loading) {
