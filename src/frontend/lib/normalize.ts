@@ -77,11 +77,12 @@ function sourceRef(record: Record<string, unknown>): SourceRef | null {
     };
   }
   const name = typeof record.source_name === "string" ? record.source_name.trim() : "";
-  if (name || record.source_priority === "high" || record.source_priority === "normal") {
+  const rawPriority = record.source_priority ?? record.priority;
+  if (name || rawPriority === "high" || rawPriority === "normal") {
     return {
       id: typeof record.source_id === "number" ? record.source_id : 0,
       name: name || "Source",
-      priority: priority(record.source_priority),
+      priority: priority(rawPriority),
     };
   }
   return null;
@@ -259,6 +260,13 @@ export function sortQueue(articles: ArticleListItem[]): ArticleListItem[] {
 export function refreshSummary(data: unknown): string {
   if (!isRecord(data)) return "Feeds refreshed";
   if (typeof data.message === "string" && data.message.trim()) return data.message;
+  if (Array.isArray(data.results)) {
+    const added = data.results.reduce((sum, row) => {
+      if (!isRecord(row) || typeof row.items_added !== "number") return sum;
+      return sum + row.items_added;
+    }, 0);
+    return `${data.results.length} sources checked, ${added} articles added`;
+  }
   const checked = data.sources_checked ?? data.sources;
   const added = data.articles_added ?? data.added ?? data.created;
   const parts: string[] = [];

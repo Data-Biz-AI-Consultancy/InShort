@@ -111,9 +111,9 @@ export function QueueView() {
       ) : null}
       <div className="queue">
         {articles.map((article) => {
-          const priority = article.source?.priority === "high" ? "high" : "normal";
+          const priority = article.source?.priority === "high" ? "high" : article.source ? "normal" : null;
           return (
-            <article key={article.id} className={`card priority-${priority}`}>
+            <article key={article.id} className={priority ? `card priority-${priority}` : "card"}>
               <h2>
                 <Link href={`/articles/${article.id}`}>
                   {articleTitle(article.title, article.canonical_url)}
@@ -121,7 +121,9 @@ export function QueueView() {
               </h2>
               <p className="meta">
                 <span>{article.source?.name ?? "Manual URL"}</span>
-                <span>{priority === "high" ? "High priority" : "Normal priority"}</span>
+                {priority ? (
+                  <span>{priority === "high" ? "High priority" : "Normal priority"}</span>
+                ) : null}
                 <span>{formatPublished(article.published_at)}</span>
               </p>
               <CaptureBadge status={article.capture_status} note={article.capture_note} />

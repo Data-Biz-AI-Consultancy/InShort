@@ -100,9 +100,10 @@ export function ArticleWorkspace({ articleId }: { articleId: string }) {
     setBusy("chat");
     setChatError(null);
     try {
-      await sendMessage(articleId, content);
+      const replyError = await sendMessage(articleId, content);
       setChat("");
       setMessages(await listMessages(articleId));
+      if (replyError) setChatError(replyError);
     } catch (err) {
       setChatError(errorMessage(err, "Could not send that message"));
     } finally {

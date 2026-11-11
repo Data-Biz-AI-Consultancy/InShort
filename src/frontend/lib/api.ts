@@ -121,11 +121,16 @@ export async function listMessages(id: string): Promise<ChatMessage[]> {
   return chatMessages(await request(`/api/articles/${id}/messages`));
 }
 
-export async function sendMessage(id: string, content: string): Promise<void> {
-  await request(`/api/articles/${id}/messages`, {
+export async function sendMessage(id: string, content: string): Promise<string | null> {
+  const data = await request(`/api/articles/${id}/messages`, {
     method: "POST",
     body: JSON.stringify({ content }),
   });
+  if (data && typeof data === "object" && "error" in data && typeof data.error === "string") {
+    const message = data.error.trim();
+    return message || null;
+  }
+  return null;
 }
 
 export async function createDraft(id: string): Promise<TextRecord> {
