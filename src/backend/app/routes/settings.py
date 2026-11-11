@@ -30,6 +30,8 @@ def get_settings(session: Session = Depends(get_session)) -> dict:
 def put_settings(payload: SettingsIn, session: Session = Depends(get_session)) -> dict:
     row = require_settings(session)
     for key, value in payload.model_dump(exclude_unset=True).items():
+        if value is None:
+            continue
         setattr(row, key, value)
     session.commit()
     session.refresh(row)

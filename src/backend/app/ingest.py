@@ -51,8 +51,9 @@ def refresh_source(session: Session, source: Source) -> dict:
     source.freshness_note = freshness_warning(max(dated) if dated else None, now=now)
     added = 0
     roundup = source.feed_url in ROUNDUP_FEED_URLS
+    seen: set[str] = set()
     for entry in entries:
-        if _store_entry(session, source, entry, roundup=roundup):
+        if _store_entry(session, source, entry, roundup=roundup, seen=seen):
             added += 1
     session.commit()
     return _result(source, len(entries), added, None)
@@ -82,11 +83,14 @@ def ingest_url(session: Session, url: str) -> tuple[Article, bool]:
     return article, True
 
 
-def _store_entry(session: Session, source: Source, entry, *, roundup: bool) -> bool:
+def _store_entry(session: Session, source: Source, entry, *, roundup: bool, seen: set[str]) -> bool:
     try:
         url = canonical_url(entry.url)
     except ValueError:
         return False
+    if url in seen:
+        return False
+    seen.add(url)
     if session.scalar(select(Article.id).where(Article.canonical_url == url)) is not None:
         return False
     text = extract_text(entry.html, url)
