@@ -33,7 +33,7 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
 4. **Triage cycle (two calls):** `GET /api/articles/triage` (full text, paginated)
    → `PATCH /api/articles/bulk` with preferences. Optional:
    `POST /api/articles/triage/summary` for an on-demand executive brief
-   (requires `OLLAMA_API_KEY`; not stored in the database).
+   (optional body `ollama_api_key` or env `OLLAMA_API_KEY`; never stored).
 5. `GET /api/stats` — vault signal report (signal % and per-source `signal_ratio`)
 6. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
 7. `DELETE /api/articles/{id}` — drop an article from the queue

@@ -151,10 +151,17 @@ export async function postTriageSummary(body?: {
   limit?: number;
   source_id?: number;
   q?: string;
+  ollama_api_key?: string;
 }): Promise<TriageSummaryResult> {
+  const payload: Record<string, unknown> = {};
+  if (body?.limit != null) payload.limit = body.limit;
+  if (body?.source_id != null) payload.source_id = body.source_id;
+  if (body?.q != null) payload.q = body.q;
+  const key = body?.ollama_api_key?.trim();
+  if (key) payload.ollama_api_key = key;
   const data = await request("/api/articles/triage/summary", {
     method: "POST",
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(payload),
   });
   if (!data || typeof data !== "object" || !("summary" in data)) {
     throw new ApiError(500, "Triage summary returned an unexpected shape");

@@ -8,7 +8,7 @@ Agent-first newsletter ingest: Hermes agents and [src/backend/app/cli.py](src/ba
 
 The online MVP is one Hetzner **CAX11** (Ubuntu ARM64) running api + Postgres (+ Caddy, optional Next `web`) with bearer-token `/api/*` over **HTTPS**. That is not multi-user auth or a multi-tenant product API.
 
-Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, multi-user auth, Ollama/Notion tables, or the old reading-loop tables (`summaries`, `notes`, `messages`, `drafts`, `notion_saves`, `settings`) unless the product scope explicitly expands again. Hermes queue rank uses `articles.ai_score` (PATCH) plus preference-derived `source_quality` on list/triage; ingest does not call LLMs. On-demand triage executive summaries use Ollama Cloud via `OLLAMA_*` and `app/triage_summary.py` (ephemeral API response only). `app/ai_score.py` remains dormant for ingest scoring.
+Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, multi-user auth, Ollama/Notion tables, or the old reading-loop tables (`summaries`, `notes`, `messages`, `drafts`, `notion_saves`, `settings`) unless the product scope explicitly expands again. Hermes queue rank uses `articles.ai_score` (PATCH) plus preference-derived `source_quality` on list/triage; ingest does not call LLMs. On-demand triage executive summaries use Ollama Cloud via `OLLAMA_*` and `app/triage_summary.py` (ephemeral API response only). The API accepts optional per-request `ollama_api_key` on that route; never persist or echo it. `app/ai_score.py` remains dormant for ingest scoring.
 
 ## Optional schema-aligned UI
 
@@ -20,6 +20,7 @@ Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substa
 - Design tokens: La Passione in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (void / gold / obsidian)
 - Local compose: [docker-compose.yml](docker-compose.yml) runs containers `postgres`, `api`, and `web` (`web` builds from `src/frontend`, publishes `3000`, `API_INTERNAL_URL=http://api:8010`, `NEXT_PUBLIC_DOCS_URL=http://localhost:8010/docs`)
 - Host DX alternative: `cd src/frontend && npm run dev` with [src/frontend/.env.example](src/frontend/.env.example) → `.env.local`
+- Triage **Executive summary**: optional Ollama Cloud API key in the UI ([`lib/ollama-key-vault.ts`](src/frontend/lib/ollama-key-vault.ts)) — AES-GCM + PBKDF2 in `sessionStorage` (`inshort.ollama_wrap.v1`, `inshort.ollama_api_key.v1`; tab-scoped). Plaintext is sent only in the `POST /api/articles/triage/summary` JSON body as `ollama_api_key` via `/bff`; server env `OLLAMA_API_KEY` remains optional fallback for Hermes/CLI. Not a strong secret boundary under XSS.
 - Pilot TLS profile ([docker-compose.prod.yml](docker-compose.prod.yml) `--profile tls`): `web` + Caddy; host `.env` **must** set `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` (caddy `hash-password`; escape `$` as `$$`) before TLS up or Release deploy — Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*` (see [.env.production.example](.env.production.example))
 
 ### Next.js agent rules

@@ -120,7 +120,7 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 - `POST /api/ingest/url` with `{"url": string}`
 - `GET /api/articles?preference=signal|gold|noise|none&source_id=&q=` — filters AND together
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` — unrated queue with full text (`extracted_text`); paginated (limit max 100)
-- `POST /api/articles/triage/summary` — optional body `{limit?, source_id?, q?}`; on-demand executive brief for the unrated queue via Ollama Cloud (`OLLAMA_API_KEY` required; default model `gemma4:31b`; limit default 20, max 50). Response `{summary, article_ids, model, article_count}`; nothing persisted
+- `POST /api/articles/triage/summary` — optional body `{limit?, source_id?, q?, ollama_api_key?}`; on-demand executive brief for the unrated queue via Ollama Cloud (key resolution: non-empty `ollama_api_key` in body, else server `OLLAMA_API_KEY`; 503 when neither). Default model `gemma4:31b`; limit default 20, max 50. Response `{summary, article_ids, model, article_count}`; nothing persisted; the key is never returned
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
 - `PATCH /api/articles/bulk` — `{ids, preference}` (`noise` | `signal` | `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` — optional triage flags, `preference`, and Hermes `ai_score` (0..1 or `null` to clear; sets `ai_scored_at`)
@@ -132,7 +132,7 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 
 List/triage/detail sort by: source `priority` (high first), then `coalesce(ai_score, source_quality, 0.5)` (preference-derived per-source quality: gold=2, signal=1, noise=0), then `published_at`, then `id`. Response fields add `ai_score`, `ai_scored_at`, `source_quality`, and `rank_score`. Full refresh walks enabled sources in the same priority → quality → staleness order. Ollama Cloud (`OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` in `.env.example`) powers `POST /api/articles/triage/summary` only; ingest does not call the model. Manual URLs have null `source_name` and `priority` (`source_quality` defaults to 0.5).
 
-**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env`, recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or use **Executive summary** on the triage page (`/`).
+**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env` (or paste a key on the triage page — saved encrypted in the browser `sessionStorage` for the tab, sent only on summary requests), recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or click **Executive summary** on `/`.
 
 ```bash
 cd src/backend

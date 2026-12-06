@@ -10,10 +10,16 @@ from app.errors import ServiceUnavailableError, UpstreamError
 CHAT_TIMEOUT_SECONDS = 120.0
 
 
-def chat_completions(messages: list[dict[str, str]], *, model: str | None = None) -> str:
+def chat_completions(
+    messages: list[dict[str, str]],
+    *,
+    model: str | None = None,
+    api_key: str | None = None,
+) -> str:
     """Return assistant text from ``/v1/chat/completions``."""
     config = get_config()
-    if not config.ollama_api_key:
+    effective_key = (api_key or "").strip() or config.ollama_api_key
+    if not effective_key:
         raise ServiceUnavailableError(
             "OLLAMA_API_KEY is not configured. Set it in the environment to use Ollama Cloud."
         )
@@ -24,7 +30,7 @@ def chat_completions(messages: list[dict[str, str]], *, model: str | None = None
         "messages": messages,
         "stream": False,
     }
-    headers = {"Authorization": f"Bearer {config.ollama_api_key}"}
+    headers = {"Authorization": f"Bearer {effective_key}"}
     try:
         with httpx.Client(timeout=CHAT_TIMEOUT_SECONDS) as client:
             response = client.post(url, json=payload, headers=headers)

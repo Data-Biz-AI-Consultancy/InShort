@@ -13,6 +13,12 @@ import {
   refreshFeeds,
 } from "@/lib/api";
 import { articleTitle, formatPublished } from "@/lib/format";
+import {
+  clearOllamaApiKey,
+  hasStoredOllamaKey,
+  loadOllamaApiKey,
+  saveOllamaApiKey,
+} from "@/lib/ollama-key-vault";
 import { sourcesBusy } from "@/lib/normalize";
 import type { ArticleDetail, Preference, Source, TriageSummaryResult } from "@/lib/types";
 
@@ -27,11 +33,18 @@ export function TriageView() {
   const [refreshing, setRefreshing] = useState(false);
   const [summary, setSummary] = useState<TriageSummaryResult | null>(null);
   const [summaryBusy, setSummaryBusy] = useState(false);
+  const [ollamaKeyDraft, setOllamaKeyDraft] = useState("");
+  const [ollamaKeySaved, setOllamaKeySaved] = useState(false);
+  const [ollamaKeyBusy, setOllamaKeyBusy] = useState(false);
 
   const load = useCallback(async () => {
     const rows = await getTriage({ limit: 20, offset: 0 });
     setArticles(rows);
     setSelected(new Set());
+  }, []);
+
+  useEffect(() => {
+    setOllamaKeySaved(hasStoredOllamaKey());
   }, []);
 
   useEffect(() => {
@@ -85,12 +98,42 @@ export function TriageView() {
     return () => window.clearTimeout(id);
   }, [flash]);
 
+  async function onSaveOllamaKey() {
+    setOllamaKeyBusy(true);
+    const trimmed = ollamaKeyDraft.trim();
+    try {
+      await saveOllamaApiKey(ollamaKeyDraft);
+      setOllamaKeySaved(hasStoredOllamaKey());
+      setOllamaKeyDraft("");
+      setStatus(trimmed ? "Ollama API key saved for this tab" : "Ollama API key cleared");
+    } catch (error) {
+      setStatus(errorMessage(error, "Could not save Ollama API key"));
+    } finally {
+      setOllamaKeyBusy(false);
+    }
+  }
+
+  async function onClearOllamaKey() {
+    clearOllamaApiKey();
+    setOllamaKeyDraft("");
+    setOllamaKeySaved(false);
+    setStatus("Ollama API key cleared");
+  }
+
+  async function resolveOllamaKeyForSummary(): Promise<string | undefined> {
+    const draft = ollamaKeyDraft.trim();
+    if (draft) return draft;
+    const stored = await loadOllamaApiKey();
+    return stored?.trim() || undefined;
+  }
+
   async function onExecutiveSummary() {
     setSummaryBusy(true);
     setSummary(null);
     setStatus("Drafting executive summary…");
     try {
-      const result = await postTriageSummary({ limit: 20 });
+      const ollama_api_key = await resolveOllamaKeyForSummary();
+      const result = await postTriageSummary({ limit: 20, ollama_api_key });
       setSummary(result);
       setFlash(true);
       setStatus(
@@ -170,7 +213,36 @@ export function TriageView() {
           <h1>Triage</h1>
           <p className="lede">Rate unrated captures. Gold is scarce.</p>
         </div>
-        <div className="row" style={{ gap: "0.75rem" }}>
+        <div className="row" style={{ gap: "0.75rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <input
+            type="password"
+            className="ollama-key-input"
+            placeholder={ollamaKeySaved && !ollamaKeyDraft ? "••••••••" : "Ollama API key"}
+            value={ollamaKeyDraft}
+            autoComplete="off"
+            spellCheck={false}
+            disabled={busy || refreshing || summaryBusy || ollamaKeyBusy}
+            onChange={(event) => setOllamaKeyDraft(event.target.value)}
+            aria-label="Ollama API key"
+          />
+          <button
+            type="button"
+            className="btn-ghost quiet"
+            disabled={busy || refreshing || summaryBusy || ollamaKeyBusy || !ollamaKeyDraft.trim()}
+            onClick={() => void onSaveOllamaKey()}
+          >
+            Save key
+          </button>
+          {ollamaKeySaved ? (
+            <button
+              type="button"
+              className="btn-ghost quiet"
+              disabled={busy || refreshing || summaryBusy || ollamaKeyBusy}
+              onClick={onClearOllamaKey}
+            >
+              Clear key
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn-secondary"

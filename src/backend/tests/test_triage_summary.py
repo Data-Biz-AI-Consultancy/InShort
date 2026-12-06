@@ -13,6 +13,7 @@ from app.triage_summary import (
     build_summary_messages,
     excerpt_text,
     generate_triage_summary,
+    resolve_ollama_api_key,
 )
 
 
@@ -86,6 +87,93 @@ def test_chat_completions_missing_key():
             chat_completions([{"role": "user", "content": "hi"}])
 
 
+def test_resolve_ollama_api_key_prefers_request():
+    assert resolve_ollama_api_key(" from-ui ", env_key="env-key") == "from-ui"
+    assert resolve_ollama_api_key("", env_key="env-key") == "env-key"
+    assert resolve_ollama_api_key(None, env_key="env-key") == "env-key"
+    assert resolve_ollama_api_key("  ", env_key=None) is None
+
+
+def test_generate_summary_uses_request_key_when_env_missing():
+    session = MagicMock()
+    cfg = AppConfig(database_url="postgresql+psycopg://x", ollama_api_key=None)
+    rows = [
+        {
+            "id": 3,
+            "title": "A",
+            "source_name": "S",
+            "extracted_text": "body",
+            "capture_note": "",
+        }
+    ]
+    seen: dict[str, str | None] = {}
+
+    def fake_chat(_messages, *, api_key=None):
+        seen["api_key"] = api_key
+        return "Brief."
+
+    with patch("app.triage_summary.get_config", return_value=cfg):
+        with patch("app.triage_summary.list_triage_articles", return_value=rows):
+            with patch("app.triage_summary.chat_completions", side_effect=fake_chat):
+                result = generate_triage_summary(session, ollama_api_key="user-supplied")
+    assert seen["api_key"] == "user-supplied"
+    assert result["summary"] == "Brief."
+    assert "user-supplied" not in str(result)
+
+
+def test_generate_summary_env_fallback_when_request_empty():
+    session = MagicMock()
+    cfg = AppConfig(database_url="postgresql+psycopg://x", ollama_api_key="env-key")
+    rows = [
+        {
+            "id": 4,
+            "title": "A",
+            "source_name": "S",
+            "extracted_text": "body",
+            "capture_note": "",
+        }
+    ]
+    seen: dict[str, str | None] = {}
+
+    def fake_chat(_messages, *, api_key=None):
+        seen["api_key"] = api_key
+        return "Env brief."
+
+    with patch("app.triage_summary.get_config", return_value=cfg):
+        with patch("app.triage_summary.list_triage_articles", return_value=rows):
+            with patch("app.triage_summary.chat_completions", side_effect=fake_chat):
+                result = generate_triage_summary(session, ollama_api_key=None)
+    assert seen["api_key"] == "env-key"
+    assert result["summary"] == "Env brief."
+    assert "env-key" not in str(result)
+
+
+def test_chat_completions_request_key_without_env():
+    cfg = AppConfig(database_url="postgresql+psycopg://x", ollama_api_key=None)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer override-key"
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "ok"}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    real_client = httpx.Client
+
+    def client_factory(**kwargs):
+        kwargs["transport"] = transport
+        return real_client(**kwargs)
+
+    with patch("app.ollama_client.get_config", return_value=cfg):
+        with patch("app.ollama_client.httpx.Client", client_factory):
+            text = chat_completions(
+                [{"role": "user", "content": "hi"}],
+                api_key="override-key",
+            )
+    assert text == "ok"
+
+
 def test_chat_completions_success():
     cfg = AppConfig(
         database_url="postgresql+psycopg://x",
@@ -144,7 +232,7 @@ def test_generate_summary_calls_model(monkeypatch):
     )
     monkeypatch.setattr(
         "app.triage_summary.chat_completions",
-        lambda _messages: "Standouts: article 2.",
+        lambda _messages, **_: "Standouts: article 2.",
     )
     result = generate_triage_summary(session, limit=5)
     assert result["summary"] == "Standouts: article 2."

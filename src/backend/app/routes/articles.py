@@ -101,6 +101,15 @@ class TriageSummaryIn(BaseModel):
         description="Case-insensitive substring match on title or extracted_text.",
         examples=["documentation"],
     )
+    ollama_api_key: str | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "Optional Ollama Cloud API key for this request only; never stored or "
+            "returned. When omitted, the server uses `OLLAMA_API_KEY` from the environment."
+        ),
+        json_schema_extra={"writeOnly": True},
+    )
 
 
 class BulkPreferenceIn(BaseModel):
@@ -222,7 +231,8 @@ def get_triage(
         "`source_id` and `q` filters as `GET /api/articles/triage`. "
         "Sends up to `limit` articles (title + excerpt) to the model; nothing "
         "is stored in the database.\n\n"
-        "Requires `OLLAMA_API_KEY`. Returns 503 when the key is missing."
+        "Requires an Ollama API key: optional body field `ollama_api_key` for this "
+        "request, else server env `OLLAMA_API_KEY`. Returns 503 when neither is set."
     ),
     responses={
         200: {
@@ -245,6 +255,7 @@ def post_triage_summary(
             source_id=body.source_id,
             q=body.q,
             limit=limit,
+            ollama_api_key=body.ollama_api_key,
         )
     )
 

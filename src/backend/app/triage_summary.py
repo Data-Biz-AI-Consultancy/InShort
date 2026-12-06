@@ -51,12 +51,24 @@ def build_summary_messages(articles: list[dict]) -> list[dict[str, str]]:
     ]
 
 
+def resolve_ollama_api_key(
+    request_key: str | None,
+    *,
+    env_key: str | None,
+) -> str | None:
+    """Request body key wins; otherwise fall back to server env."""
+    if request_key and request_key.strip():
+        return request_key.strip()
+    return env_key
+
+
 def generate_triage_summary(
     session: Session,
     *,
     source_id: int | None = None,
     q: str | None = None,
     limit: int = TRIAGE_SUMMARY_LIMIT_DEFAULT,
+    ollama_api_key: str | None = None,
 ) -> dict:
     if limit < 1 or limit > TRIAGE_SUMMARY_LIMIT_MAX:
         raise ConfigError(f"limit must be between 1 and {TRIAGE_SUMMARY_LIMIT_MAX}.")
@@ -77,11 +89,18 @@ def generate_triage_summary(
             "model": model,
             "article_count": 0,
         }
-    if not config.ollama_api_key:
+    effective_key = resolve_ollama_api_key(
+        ollama_api_key,
+        env_key=config.ollama_api_key,
+    )
+    if not effective_key:
         raise ServiceUnavailableError(
             "OLLAMA_API_KEY is not configured. Set it to generate an executive summary."
         )
-    summary = chat_completions(build_summary_messages(articles))
+    summary = chat_completions(
+        build_summary_messages(articles),
+        api_key=effective_key,
+    )
     return {
         "summary": summary,
         "article_ids": article_ids,

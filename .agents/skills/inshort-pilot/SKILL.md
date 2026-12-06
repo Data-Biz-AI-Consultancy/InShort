@@ -115,7 +115,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
 - `GET /api/articles?preference=signal|gold|noise|none&source_id=&q=` — filters AND together; sorted by priority → `coalesce(ai_score, source_quality)` → `published_at` → `id`
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` → unrated articles with full text (limit max 100)
-- `POST /api/articles/triage/summary` → optional `{limit?, source_id?, q?}`; Ollama Cloud executive brief (default limit 20, max 50; requires `OLLAMA_API_KEY`)
+- `POST /api/articles/triage/summary` → optional `{limit?, source_id?, q?, ollama_api_key?}`; Ollama Cloud executive brief (default limit 20, max 50; body key or env `OLLAMA_API_KEY`). UI triage page can store a tab-scoped encrypted key (`src/frontend/lib/ollama-key-vault.ts`, `sessionStorage` keys `inshort.ollama_wrap.v1` / `inshort.ollama_api_key.v1`) and passes `ollama_api_key` via `/bff` only for this POST
 - `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`, `source_quality`, `rank_score`
 - `PATCH /api/articles/bulk` `{ids, preference}` (`noise` \| `signal` \| `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` → optional triage flags, `preference`, and Hermes `ai_score` (0..1 or null)

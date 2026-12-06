@@ -79,6 +79,25 @@ describe("lib/api request helpers", () => {
     );
   });
 
+  it("sends ollama_api_key only when non-empty", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        summary: "ok",
+        article_ids: [],
+        model: "gemma4:31b",
+        article_count: 0,
+      }),
+    );
+    const { postTriageSummary } = await import("@/lib/api");
+    await postTriageSummary({ limit: 5, ollama_api_key: "  sk-ui  " });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/bff/api/articles/triage/summary",
+      expect.objectContaining({
+        body: JSON.stringify({ limit: 5, ollama_api_key: "sk-ui" }),
+      }),
+    );
+  });
+
   it("prefers bulk and stats endpoints", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ updated: 2 }))
