@@ -2,7 +2,7 @@
 # parent directory, not /var/lib/postgresql/data.
 # Embeddings are out of this prototype. A later migration can move this same
 # database to the pgvector image and add vector columns.
-# Compose project names must be lowercase; container_name may use InShort casing.
+# Compose project name is lowercase; containers are named api and postgres.
 name: inshort
 
 services:
@@ -26,6 +26,8 @@ services:
       - "5432:5432"
     volumes:
       - inshort_postgres:/var/lib/postgresql
+      # Only applied on first init of an empty volume.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
 
   api:
     container_name: api

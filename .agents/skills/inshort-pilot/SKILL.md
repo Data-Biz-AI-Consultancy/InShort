@@ -17,7 +17,7 @@ Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, em
 
 ## What is already here
 
-- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` and an `api` service. Containers: `InShort`, `InShort-postgres`.
+- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` and an `api` service. Containers: `api`, `postgres`.
 - [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources` and `articles` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all` on startup.
 - [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health` and the agent API. Refresh is a request, not a scheduler.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Datapreneur is `high`; the others are `normal`. Data Berlin is a roundup (newsletter body only).
@@ -42,7 +42,7 @@ uvicorn app.main:app --reload --port 8010
 ```
 
 - API health: `http://localhost:8010/health`
-- Credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`
+- Credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. `public` is dropped (init script + API startup).
 
 ### HTTP CLI
 

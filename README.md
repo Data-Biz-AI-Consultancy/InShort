@@ -49,7 +49,7 @@ uvicorn app.main:app --reload --port 8010
 
 `GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates schema `InShort` with `sources` and `articles` only.
 
-Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`.
+Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. The default `public` schema is dropped on API startup and on fresh Postgres volumes ([docker/postgres/init/00-inshort-schema.sql](docker/postgres/init/00-inshort-schema.sql)).
 
 ## Layout
 
@@ -57,7 +57,7 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 - [src/backend/app/main.py](src/backend/app/main.py) — health + agent API
 - [src/backend/app/cli.py](src/backend/app/cli.py) — HTTP CLI
 - [src/backend/app/feeds.py](src/backend/app/feeds.py) — verified feed seed
-- [docker-compose.yml](docker-compose.yml) — `InShort` API container + `InShort-postgres`
+- [docker-compose.yml](docker-compose.yml) — containers `api` + `postgres`
 - [AGENTS.md](AGENTS.md) — vibe-coding rules
 - [.agents/skills/inshort-pilot/SKILL.md](.agents/skills/inshort-pilot/SKILL.md) — run and extend
 

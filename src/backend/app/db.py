@@ -39,7 +39,10 @@ def get_session() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
+    """Ensure app schema exists, drop leftover public, create tables."""
     engine = get_engine()
     with engine.begin() as connection:
         connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{APP_SCHEMA}"'))
+        # Postgres always seeds "public"; we do not use it.
+        connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
     Base.metadata.create_all(bind=engine)
