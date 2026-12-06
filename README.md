@@ -1,6 +1,6 @@
 # InShort
 
-Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes agents and the thin HTTP CLI are the primary clients. The optional Next.js UI under [src/frontend](src/frontend) matches the sources/articles schema (triage, sources, article detail, stats, export) and talks through a same-origin `/bff` proxy.
+Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes agents and the thin HTTP CLI are the primary clients. The optional Next.js UI under [src/frontend](src/frontend) matches the sources/articles schema (overview, triage, sources, article detail, stats, export) and talks through a same-origin `/bff` proxy.
 
 ## Agent-first online MVP
 
@@ -36,6 +36,7 @@ python -m app.cli articles --preference signal --source-id 1 --q documentation
 python -m app.cli triage --limit 20 --offset 0
 python -m app.cli prefer-bulk 1 2 3 signal
 python -m app.cli prefer 42 gold
+python -m app.cli overview
 python -m app.cli stats
 python -m app.cli article 42
 python -m app.cli prefer 42 signal
@@ -125,14 +126,15 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 - `PATCH /api/articles/bulk` — `{ids, preference}` (`noise` | `signal` | `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` — optional triage flags, `preference`, and Hermes `ai_score` (0..1 or `null` to clear; sets `ai_scored_at`)
 - `DELETE /api/articles/{id}` — remove an article → 204
-- `GET /api/stats` — vault signal: global `signal_pct` / `noise_pct` / `gold_pct`, per-source `signal_count` / `noise_count` / `gold_count` and gold-aware `quality` (`signal_ratio` matches `quality`)
+- `GET /api/overview` — high-level briefing: sources, ingest channels (RSS active; more planned), `to_review`, global preference KPIs
+- `GET /api/stats` — per-source signal report: `signal_count` / `noise_count` / `gold_count` and gold-aware `quality` (`signal_ratio` matches `quality`)
 - `GET /api/export?min_preference=&source_id=&limit=` — `{sources, articles}`; default excludes `noise`; `min_preference=signal` → signal+gold; `min_preference=gold` → gold only
 
 **Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.
 
 List/triage/detail sort by: source `priority` (high first), then `coalesce(ai_score, source_quality, 0.5)` (preference-derived per-source quality: gold=2, signal=1, noise=0), then `published_at`, then `id`. Response fields add `ai_score`, `ai_scored_at`, `source_quality`, and `rank_score`. Full refresh walks enabled sources in the same priority → quality → staleness order. Ollama Cloud (`OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` in `.env.example`) powers `POST /api/articles/triage/summary` only; ingest does not call the model. Manual URLs have null `source_name` and `priority` (`source_quality` defaults to 0.5).
 
-**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env` (or paste a key on the triage page — saved encrypted in the browser `sessionStorage` for the tab, sent only on summary requests), recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or click **Executive summary** on `/`.
+**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env` (or paste a key on the triage page — saved encrypted in the browser `sessionStorage` for the tab, sent only on summary requests), recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or click **Executive summary** on `/triage`.
 
 ```bash
 cd src/backend

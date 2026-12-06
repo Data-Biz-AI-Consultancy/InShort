@@ -9,6 +9,7 @@ import type {
   Source,
   SourcePriority,
   SourceStats,
+  VaultOverview,
   VaultStats,
 } from "@/lib/types";
 
@@ -165,6 +166,51 @@ export function vaultStats(data: unknown): VaultStats {
     gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
     gold_pct: typeof data.gold_pct === "number" ? data.gold_pct : 0,
     sources,
+  };
+}
+
+export function vaultOverview(data: unknown): VaultOverview {
+  if (!isRecord(data)) {
+    return {
+      sources_total: 0,
+      sources_enabled: 0,
+      channels: [],
+      to_review: 0,
+      total_articles: 0,
+      signal_count: 0,
+      noise_count: 0,
+      gold_count: 0,
+      signal_pct: 0,
+      noise_pct: 0,
+      gold_pct: 0,
+    };
+  }
+  const channels = Array.isArray(data.channels)
+    ? data.channels.flatMap((row) => {
+        if (!isRecord(row) || typeof row.id !== "string" || typeof row.label !== "string") {
+          return [];
+        }
+        return [
+          {
+            id: row.id,
+            label: row.label,
+            status: typeof row.status === "string" ? row.status : "planned",
+          },
+        ];
+      })
+    : [];
+  return {
+    sources_total: typeof data.sources_total === "number" ? data.sources_total : 0,
+    sources_enabled: typeof data.sources_enabled === "number" ? data.sources_enabled : 0,
+    channels,
+    to_review: typeof data.to_review === "number" ? data.to_review : 0,
+    total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
+    signal_count: typeof data.signal_count === "number" ? data.signal_count : 0,
+    noise_count: typeof data.noise_count === "number" ? data.noise_count : 0,
+    gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
+    signal_pct: typeof data.signal_pct === "number" ? data.signal_pct : 0,
+    noise_pct: typeof data.noise_pct === "number" ? data.noise_pct : 0,
+    gold_pct: typeof data.gold_pct === "number" ? data.gold_pct : 0,
   };
 }
 

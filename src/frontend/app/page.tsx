@@ -1,5 +1,5 @@
-import { TriageView } from "@/components/triage-view";
+import { OverviewView } from "@/components/overview-view";
 
-export default function TriagePage() {
-  return <TriageView />;
+export default function OverviewPage() {
+  return <OverviewView />;
 }

@@ -10,6 +10,7 @@ import {
   sourceItem,
   sourceList,
   sourcesBusy,
+  vaultOverview,
   vaultStats,
 } from "@/lib/normalize";
 
@@ -97,7 +98,7 @@ describe("sourceItem / sourceList", () => {
   });
 });
 
-describe("vaultStats / bulkPreferResult / exportPayload", () => {
+describe("vaultStats / vaultOverview / bulkPreferResult / exportPayload", () => {
   it("normalizes stats and helpers", () => {
     expect(vaultStats(null)).toEqual({
       total_articles: 0,
@@ -115,6 +116,26 @@ describe("vaultStats / bulkPreferResult / exportPayload", () => {
         sources: [{ source_id: 1, name: "A", total_articles: 10, signal_count: 4 }],
       }).sources[0],
     ).toMatchObject({ source_id: 1, noise_count: 0, signal_ratio: 0 });
+
+    expect(
+      vaultOverview({
+        sources_total: 8,
+        sources_enabled: 7,
+        to_review: 12,
+        total_articles: 50,
+        signal_count: 20,
+        noise_count: 10,
+        gold_count: 8,
+        signal_pct: 40,
+        noise_pct: 20,
+        gold_pct: 16,
+        channels: [{ id: "rss", label: "RSS / Atom", status: "active" }],
+      }),
+    ).toMatchObject({
+      sources_enabled: 7,
+      to_review: 12,
+      channels: [{ id: "rss", status: "active" }],
+    });
 
     expect(bulkPreferResult({ updated: 3 })).toEqual({ updated: 3 });
     expect(bulkPreferResult({})).toEqual({ updated: 0 });

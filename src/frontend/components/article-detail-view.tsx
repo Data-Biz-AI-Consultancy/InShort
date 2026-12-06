@@ -90,7 +90,7 @@ export function ArticleDetailView({ id }: { id: string }) {
           Articles
         </a>
         <span>·</span>
-        <a className="quiet" href="/">
+        <a className="quiet" href="/triage">
           Triage
         </a>
       </p>

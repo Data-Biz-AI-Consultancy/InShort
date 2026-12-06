@@ -98,12 +98,22 @@ describe("lib/api request helpers", () => {
     );
   });
 
-  it("prefers bulk and stats endpoints", async () => {
+  it("prefers bulk, overview, and stats endpoints", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ updated: 2 }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          sources_total: 3,
+          sources_enabled: 2,
+          to_review: 4,
+          total_articles: 5,
+          channels: [{ id: "rss", label: "RSS / Atom", status: "active" }],
+        }),
+      )
       .mockResolvedValueOnce(jsonResponse({ total_articles: 5, signal_pct: 20, noise_pct: 10, sources: [] }));
-    const { preferBulk, getStats } = await import("@/lib/api");
+    const { preferBulk, getOverview, getStats } = await import("@/lib/api");
     await expect(preferBulk([1, 2], "gold")).resolves.toEqual({ updated: 2 });
+    await expect(getOverview()).resolves.toMatchObject({ to_review: 4, sources_enabled: 2 });
     await expect(getStats()).resolves.toMatchObject({ total_articles: 5 });
   });
 

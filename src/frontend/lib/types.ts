@@ -80,6 +80,26 @@ export type VaultStats = {
   sources: SourceStats[];
 };
 
+export type IngestChannel = {
+  id: string;
+  label: string;
+  status: "active" | "planned" | string;
+};
+
+export type VaultOverview = {
+  sources_total: number;
+  sources_enabled: number;
+  channels: IngestChannel[];
+  to_review: number;
+  total_articles: number;
+  signal_count: number;
+  noise_count: number;
+  gold_count: number;
+  signal_pct: number;
+  noise_pct: number;
+  gold_pct: number;
+};
+
 export type BulkPreferResult = {
   updated: number;
 };

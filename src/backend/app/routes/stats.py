@@ -14,7 +14,8 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
     "",
     summary="Vault signal report",
     description=(
-        "Aggregate preference flags across the vault.\n\n"
+        "Per-source preference report (use `GET /api/overview` for the "
+        "high-level briefing).\n\n"
         "**Global:** `total_articles`, `signal_pct`, `noise_pct`, "
         "`gold_count`, `gold_pct` (percent of all articles, 0–100).\n\n"
         "**Per source:** `total_articles`, `signal_count`, `noise_count`, "

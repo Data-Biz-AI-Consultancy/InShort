@@ -14,7 +14,7 @@ Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substa
 
 [src/frontend](src/frontend) is an optional Next.js UI aligned to the same sources/articles schema:
 
-- Pages: triage (`/`), articles list + detail, sources, stats/export
+- Pages: overview (`/`), triage (`/triage`), articles list + detail, sources, stats/export
 - Browser calls same-origin `/bff` only; [app/bff/[...path]/route.ts](src/frontend/app/bff/[...path]/route.ts) forwards to the API and injects server-only `API_TOKEN` (never `NEXT_PUBLIC_` for the token)
 - Chrome nav includes a quiet **API** link to Swagger (`NEXT_PUBLIC_DOCS_URL`, default `/docs`; local compose/dev uses `http://localhost:8010/docs`)
 - Design tokens: La Passione in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (void / gold / obsidian)

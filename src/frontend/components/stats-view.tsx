@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { errorMessage, exportJson, getStats } from "@/lib/api";
-import { formatPct, formatRatio } from "@/lib/format";
+import { formatRatio } from "@/lib/format";
 import type { Preference, VaultStats } from "@/lib/types";
 
 export function StatsView() {
@@ -61,66 +61,44 @@ export function StatsView() {
   return (
     <main>
       <h1>Stats</h1>
-      <p className="lede">Vault signal and JSON export for the agent loop.</p>
+      <p className="lede">
+        Per-source quality and JSON export. High-level KPIs live on{" "}
+        <a href="/">Overview</a>.
+      </p>
 
       <p className="status">{status}</p>
 
       {stats ? (
-        <div className="stack" style={{ marginBottom: "2.5rem" }}>
-          <div className="surface">
-            <h2>Global</h2>
-            <div className="row" style={{ gap: "2rem" }}>
-              <div>
-                <div className="meta">Total</div>
-                <strong style={{ fontSize: "1.75rem" }}>{stats.total_articles}</strong>
-              </div>
-              <div>
-                <div className="meta">Signal</div>
-                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.signal_pct)}</strong>
-              </div>
-              <div>
-                <div className="meta">Noise</div>
-                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.noise_pct)}</strong>
-              </div>
-              <div>
-                <div className="meta">Gold</div>
-                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.gold_pct)}</strong>
-                <div className="meta">{stats.gold_count} articles</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="surface">
-            <h2>By source</h2>
-            {stats.sources.length === 0 ? (
-              <p className="empty">No source stats yet.</p>
-            ) : (
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Source</th>
-                    <th>Total</th>
-                    <th>Signal</th>
-                    <th>Gold</th>
-                    <th>Noise</th>
-                    <th>Quality</th>
+        <div className="surface" style={{ marginBottom: "2.5rem" }}>
+          <h2>By source</h2>
+          {stats.sources.length === 0 ? (
+            <p className="empty">No source stats yet.</p>
+          ) : (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Total</th>
+                  <th>Signal</th>
+                  <th>Gold</th>
+                  <th>Noise</th>
+                  <th>Quality</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.sources.map((row) => (
+                  <tr key={`${row.source_id ?? "none"}-${row.name ?? "manual"}`}>
+                    <td>{row.name || "Manual / unlinked"}</td>
+                    <td>{row.total_articles}</td>
+                    <td>{row.signal_count}</td>
+                    <td>{row.gold_count}</td>
+                    <td>{row.noise_count}</td>
+                    <td>{formatRatio(row.quality)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {stats.sources.map((row) => (
-                    <tr key={`${row.source_id ?? "none"}-${row.name ?? "manual"}`}>
-                      <td>{row.name || "Manual / unlinked"}</td>
-                      <td>{row.total_articles}</td>
-                      <td>{row.signal_count}</td>
-                      <td>{row.gold_count}</td>
-                      <td>{row.noise_count}</td>
-                      <td>{formatRatio(row.quality)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       ) : null}
 

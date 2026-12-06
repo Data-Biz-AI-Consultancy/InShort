@@ -6,6 +6,7 @@ import {
   exportPayload,
   sourceItem,
   sourceList,
+  vaultOverview,
   vaultStats,
 } from "@/lib/normalize";
 import type {
@@ -19,6 +20,7 @@ import type {
   SourceCreate,
   SourcePatch,
   TriageSummaryResult,
+  VaultOverview,
   VaultStats,
 } from "@/lib/types";
 
@@ -225,6 +227,10 @@ export async function preferBulk(
 
 export async function deleteArticle(id: number | string): Promise<void> {
   await request(`/api/articles/${id}`, { method: "DELETE" });
+}
+
+export async function getOverview(): Promise<VaultOverview> {
+  return vaultOverview(await request("/api/overview"));
 }
 
 export async function getStats(): Promise<VaultStats> {

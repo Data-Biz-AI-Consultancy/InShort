@@ -19,6 +19,7 @@ from app.db import get_engine, init_db
 from app.routes.articles import router as articles_router
 from app.routes.export import router as export_router
 from app.routes.ingest import router as ingest_router
+from app.routes.overview import router as overview_router
 from app.routes.sources import router as sources_router
 from app.routes.stats import router as stats_router
 
@@ -34,9 +35,10 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
    → `PATCH /api/articles/bulk` with preferences. Optional:
    `POST /api/articles/triage/summary` for an on-demand executive brief
    (optional body `ollama_api_key` or env `OLLAMA_API_KEY`; never stored).
-5. `GET /api/stats` — vault signal report (signal % and per-source `signal_ratio`)
-6. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
-7. `DELETE /api/articles/{id}` — drop an article from the queue
+5. `GET /api/overview` — high-level briefing (sources, channels, to_review, KPIs)
+6. `GET /api/stats` — per-source signal report (`quality` / `signal_ratio`)
+7. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
+8. `DELETE /api/articles/{id}` — drop an article from the queue
 
 ## Auth
 When `API_TOKEN` is set, send `Authorization: Bearer <token>` on `/api/*`.
@@ -75,6 +77,7 @@ api_deps = [Depends(require_api_token)]
 app.include_router(ingest_router, dependencies=api_deps)
 app.include_router(sources_router, dependencies=api_deps)
 app.include_router(articles_router, dependencies=api_deps)
+app.include_router(overview_router, dependencies=api_deps)
 app.include_router(stats_router, dependencies=api_deps)
 app.include_router(export_router, dependencies=api_deps)
 
