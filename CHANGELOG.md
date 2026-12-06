@@ -1,3 +1,15 @@
+# [1.2.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.1.0...v1.2.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* retry deploy health check after container recreate ([#11](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/11)) ([03f20ae](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/03f20aef12d82f97aabd6d57da875f4c904fbb4b))
+
+
+### Features
+
+* add DELETE /api/articles/{id} for dropping queue items ([#12](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/12)) ([bd83cee](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/bd83cee36fb7c958014606258aee8031cdbb340a))
+
 # [1.1.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.0.0...v1.1.0) (2026-12-06)
 
 
