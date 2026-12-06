@@ -27,6 +27,7 @@ def source_row(source) -> dict:
         "feed_url": _read(source, "feed_url"),
         "priority": enum_value(_read(source, "priority")),
         "enabled": _read(source, "enabled"),
+        "ingest_status": enum_value(_read(source, "ingest_status")),
         "last_fetch_at": _iso(_read(source, "last_fetch_at")),
         "freshness_note": _read(source, "freshness_note"),
     }
@@ -47,6 +48,8 @@ def article_row(article) -> dict:
         "skipped": _read(article, "skipped"),
         "save_worthy": _read(article, "save_worthy"),
         "share_worthy": _read(article, "share_worthy"),
+        "preference": enum_value(_read(article, "preference")),
+        "preference_at": _iso(_read(article, "preference_at")),
     }
 
 

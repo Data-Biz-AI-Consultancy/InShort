@@ -1,5 +1,7 @@
 """Article queue, notes, chat, summaries, drafts, and Notion saves."""
 
+from datetime import datetime, timezone
+
 from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,7 @@ from app.models import (
     NotionSave,
     NotionSaveStatus,
     Origin,
+    Preference,
     Settings,
     Source,
     SourcePriority,
@@ -24,13 +27,20 @@ from app.prompts import bound_source, chat_messages, draft_messages, summary_mes
 from app.serialize import article_list_item, draft_dict, notion_dict, text_dict
 
 
-def list_articles(session: Session) -> list[dict]:
+def list_articles(session: Session, preference: str | None = None) -> list[dict]:
     rank = case((Source.priority == SourcePriority.high, 0), else_=1)
-    pairs = session.execute(
+    query = (
         select(Article, Source)
         .outerjoin(Source, Article.source_id == Source.id)
         .order_by(rank, Article.published_at.desc().nulls_last(), Article.id.desc())
-    ).all()
+    )
+    if preference == "none":
+        query = query.where(Article.preference.is_(None))
+    elif preference in {member.value for member in Preference}:
+        query = query.where(Article.preference == Preference(preference))
+    elif preference is not None:
+        raise ConfigError("preference must be useful, not_useful, or none.")
+    pairs = session.execute(query).all()
     summaries = _latest_summaries(session, [article.id for article, _source in pairs])
     return [
         article_list_item(article, source, summaries.get(article.id))
@@ -80,6 +90,19 @@ def patch_article(session: Session, article_id: int, fields: dict) -> dict:
     for name in ("opened", "skipped", "save_worthy", "share_worthy"):
         if name in fields:
             setattr(article, name, fields[name])
+    if "preference" in fields:
+        value = fields["preference"]
+        if value is None:
+            article.preference = None
+            article.preference_at = None
+        else:
+            if isinstance(value, Preference):
+                article.preference = value
+            elif value in {member.value for member in Preference}:
+                article.preference = Preference(value)
+            else:
+                raise ConfigError("preference must be useful, not_useful, or null.")
+            article.preference_at = datetime.now(timezone.utc)
     session.commit()
     return article_detail(session, article.id)
 

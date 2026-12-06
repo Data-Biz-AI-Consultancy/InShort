@@ -24,6 +24,8 @@ def article_list_item(article, source, summary: str | None) -> dict:
         "skipped": article.skipped,
         "save_worthy": article.save_worthy,
         "share_worthy": article.share_worthy,
+        "preference": enum_value(article.preference),
+        "preference_at": iso(article.preference_at),
         "summary": summary,
     }
 

@@ -4,7 +4,11 @@ Vibe-coding rules for the InShort personal pilot. Keep this file and [the pilot 
 
 ## Scope
 
-This prototype is one local user and one Postgres database. Prove the reading loop later: find an article, add personal thinking, save it or prepare a shareable draft. Do not add Free/Paid plans, credits, admin usage, MCP, a public API, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, or multi-user auth.
+This prototype is one local user and one Postgres database. Prove the reading loop later: find an article, add personal thinking, save it or prepare a shareable draft.
+
+The **agent-first online MVP** is still one database per tenant: a single Hetzner **CAX11** (Ubuntu ARM64) runs api + Postgres, exposes bearer-token `/api/*` for Hermes agents and [src/backend/app/cli.py](src/backend/app/cli.py), and keeps the Next.js UI optional. That is not multi-user auth or a multi-tenant product API.
+
+Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, or multi-user auth.
 
 ## One database, one user
 
@@ -14,7 +18,7 @@ Postgres is the official `postgres` image in [docker-compose.yml](docker-compose
 
 ## Secrets
 
-`.env` is local only and must not be committed. [.env.example](.env.example) contains `DATABASE_URL` only. The compose password is a local development password that matches that example. Ollama and Notion credentials are entered in Settings and stored in the `settings` row. Never hardcode API keys, tokens, or production credentials in code or docs.
+`.env` is local only and must not be committed. [.env.example](.env.example) contains `DATABASE_URL` only. The compose password is a local development password that matches that example. Ollama and Notion credentials are entered in Settings and stored in the `settings` row. The online pilot’s `API_TOKEN` is server env only (or `INSHORT_API_TOKEN` / `API_TOKEN` for the CLI). Never hardcode API keys, tokens, or production credentials in code or docs.
 
 ## Code
 
