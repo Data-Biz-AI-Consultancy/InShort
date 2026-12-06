@@ -35,8 +35,20 @@ def list_api_keys(session: Session) -> list[dict]:
     return [api_key_public(row) for row in rows]
 
 
+def has_active_api_keys(session: Session) -> bool:
+    return (
+        session.scalar(select(ApiKey.id).where(ApiKey.revoked_at.is_(None)).limit(1))
+        is not None
+    )
+
+
 def create_api_key(session: Session, *, name: str | None = None) -> dict:
+    """Mint a key and drop any previously active keys (single active)."""
     label = (name or "").strip() or "agent"
+    for prior in session.scalars(
+        select(ApiKey).where(ApiKey.revoked_at.is_(None))
+    ).all():
+        session.delete(prior)
     plaintext = secrets.token_urlsafe(32)
     row = ApiKey(
         name=label,
@@ -52,12 +64,22 @@ def create_api_key(session: Session, *, name: str | None = None) -> dict:
 
 
 def revoke_api_key(session: Session, key_id: int) -> None:
+    """Soft-revoke: keep the row for history; hash stops matching auth."""
     row = session.get(ApiKey, key_id)
     if row is None:
         raise NotFoundError(f"API key {key_id} not found.")
     if row.revoked_at is None:
         row.revoked_at = datetime.now(timezone.utc)
         session.commit()
+
+
+def delete_api_key(session: Session, key_id: int) -> None:
+    """Permanently remove a key row (active or revoked)."""
+    row = session.get(ApiKey, key_id)
+    if row is None:
+        raise NotFoundError(f"API key {key_id} not found.")
+    session.delete(row)
+    session.commit()
 
 
 def rotate_api_key(session: Session, key_id: int) -> dict:

@@ -294,6 +294,10 @@ export async function createApiKey(name?: string): Promise<ApiKeyCreated> {
 }
 
 export async function revokeApiKey(id: number | string): Promise<void> {
+  await request(`/api/api-keys/${id}/revoke`, { method: "POST" });
+}
+
+export async function deleteApiKey(id: number | string): Promise<void> {
   await request(`/api/api-keys/${id}`, { method: "DELETE" });
 }
 

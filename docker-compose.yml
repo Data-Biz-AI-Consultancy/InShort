@@ -36,7 +36,9 @@ services:
       - "8010:8010"
     environment:
       DATABASE_URL: postgresql+psycopg://inshort:inshort@postgres:5432/InShort
-      API_TOKEN: ${API_TOKEN}
+      # Local default so BFF + agent-key auth stay on when .env leaves API_TOKEN blank.
+      # Override in .env for a private secret; never use this default in prod.
+      API_TOKEN: ${API_TOKEN:-dev-inshort-local}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
       OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-https://ollama.com/v1}
@@ -57,7 +59,7 @@ services:
       - "3000:3000"
     environment:
       API_INTERNAL_URL: http://api:8010
-      API_TOKEN: ${API_TOKEN}
+      API_TOKEN: ${API_TOKEN:-dev-inshort-local}
       NEXT_PUBLIC_DOCS_URL: http://localhost:8010/docs
     depends_on:
       - api

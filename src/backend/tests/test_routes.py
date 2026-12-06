@@ -24,6 +24,7 @@ EXPECTED = {
     ("GET", "/api/api-keys"),
     ("POST", "/api/api-keys"),
     ("POST", "/api/api-keys/{key_id}/rotate"),
+    ("POST", "/api/api-keys/{key_id}/revoke"),
     ("DELETE", "/api/api-keys/{key_id}"),
     ("POST", "/api/ollama/test"),
 }

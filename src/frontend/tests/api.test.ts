@@ -196,8 +196,10 @@ describe("lib/api request helpers", () => {
           token: "rot98765-rotated-once",
         }),
       )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
-    const { listApiKeys, createApiKey, rotateApiKey, revokeApiKey } = await import("@/lib/api");
+    const { listApiKeys, createApiKey, rotateApiKey, revokeApiKey, deleteApiKey } =
+      await import("@/lib/api");
     await expect(listApiKeys()).resolves.toEqual([
       {
         id: 1,
@@ -226,8 +228,11 @@ describe("lib/api request helpers", () => {
     expect(fetchMock.mock.calls[2]?.[0]).toBe("/bff/api/api-keys/2/rotate");
     expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: "POST" });
     await expect(revokeApiKey(2)).resolves.toBeUndefined();
-    expect(fetchMock.mock.calls[3]?.[0]).toBe("/bff/api/api-keys/2");
-    expect(fetchMock.mock.calls[3]?.[1]).toMatchObject({ method: "DELETE" });
+    expect(fetchMock.mock.calls[3]?.[0]).toBe("/bff/api/api-keys/2/revoke");
+    expect(fetchMock.mock.calls[3]?.[1]).toMatchObject({ method: "POST" });
+    await expect(deleteApiKey(2)).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[4]?.[0]).toBe("/bff/api/api-keys/2");
+    expect(fetchMock.mock.calls[4]?.[1]).toMatchObject({ method: "DELETE" });
   });
 
   it("omits empty name on API key create", async () => {

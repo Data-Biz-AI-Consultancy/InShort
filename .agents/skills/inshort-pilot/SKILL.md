@@ -109,9 +109,11 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 **Auth:** `Authorization: Bearer <token>` on `/api/*` — env `API_TOKEN` and/or non-revoked minted keys. `GET /health` is open. Pilot OpenAPI: `https://inshort.databizaitech.com/docs` (`EXPOSE_DOCS=1`).
 
 - `GET /api/api-keys` → `{id, name, prefix, created_at, revoked_at}[]` (never plaintext)
-- `POST /api/api-keys` `{name?}` → same fields + `token` (full, once)
+- `POST /api/api-keys` `{name?}` → same fields + `token` (full, once); deletes any prior active key (single active)
 - `POST /api/api-keys/{id}/rotate` → same fields + `token` (full, once); keeps `id`/`name`; old secret stops matching
-- `DELETE /api/api-keys/{id}` → soft-revoke → 204
+- `POST /api/api-keys/{id}/revoke` → soft-revoke → 204
+- `DELETE /api/api-keys/{id}` → hard delete row → 204
+- Auth: Bearer required when env `API_TOKEN` is set or an active minted key exists (match env or minted hash)
 - `GET /api/sources` → sources with `ingest_status`
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
 - `PATCH /api/sources/{id}` → optional `name`, `priority`, `enabled` (not `feed_url`)

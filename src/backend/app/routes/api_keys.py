@@ -4,7 +4,13 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api_keys import create_api_key, list_api_keys, revoke_api_key, rotate_api_key
+from app.api_keys import (
+    create_api_key,
+    delete_api_key,
+    list_api_keys,
+    revoke_api_key,
+    rotate_api_key,
+)
 from app.db import get_session
 from app.errors import NotFoundError
 
@@ -72,8 +78,8 @@ def post_rotate_api_key(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@router.delete(
-    "/{key_id}",
+@router.post(
+    "/{key_id}/revoke",
     status_code=204,
     summary="Revoke API key",
     description="Soft-revoke: sets `revoked_at`. Revoked hashes stop matching auth.",
@@ -82,11 +88,31 @@ def post_rotate_api_key(
         404: {"description": "API key not found."},
     },
 )
-def delete_api_key(
+def post_revoke_api_key(
     key_id: int = Path(description="API key id from GET /api/api-keys."),
     session: Session = Depends(get_session),
 ) -> None:
     try:
         revoke_api_key(session, key_id)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.delete(
+    "/{key_id}",
+    status_code=204,
+    summary="Delete API key",
+    description="Permanently delete the key row (active or revoked).",
+    responses={
+        204: {"description": "Deleted."},
+        404: {"description": "API key not found."},
+    },
+)
+def delete_api_key_route(
+    key_id: int = Path(description="API key id from GET /api/api-keys."),
+    session: Session = Depends(get_session),
+) -> None:
+    try:
+        delete_api_key(session, key_id)
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
