@@ -9,6 +9,7 @@ import type {
   Source,
   SourcePriority,
   SourceStats,
+  VaultOverview,
   VaultStats,
 } from "@/lib/types";
 
@@ -40,7 +41,7 @@ function ingestStatus(value: unknown): IngestStatus {
 }
 
 export function preference(value: unknown): Preference | null {
-  if (value === "not_useful" || value === "useful" || value === "gold") return value;
+  if (value === "noise" || value === "signal" || value === "gold") return value;
   return null;
 }
 
@@ -68,6 +69,10 @@ function articleListItem(data: unknown): ArticleListItem | null {
     share_worthy: record.share_worthy === true,
     preference: preference(record.preference),
     preference_at: typeof record.preference_at === "string" ? record.preference_at : null,
+    ai_score: typeof record.ai_score === "number" ? record.ai_score : null,
+    ai_scored_at: typeof record.ai_scored_at === "string" ? record.ai_scored_at : null,
+    source_quality: typeof record.source_quality === "number" ? record.source_quality : 0.5,
+    rank_score: typeof record.rank_score === "number" ? record.rank_score : 0.5,
   };
 }
 
@@ -129,15 +134,24 @@ function sourceStats(data: unknown): SourceStats | null {
     source_id: numericId(data.source_id),
     name: typeof data.name === "string" ? data.name : null,
     total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
-    useful_count: typeof data.useful_count === "number" ? data.useful_count : 0,
-    not_useful_count: typeof data.not_useful_count === "number" ? data.not_useful_count : 0,
+    signal_count: typeof data.signal_count === "number" ? data.signal_count : 0,
+    noise_count: typeof data.noise_count === "number" ? data.noise_count : 0,
+    gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
     signal_ratio: typeof data.signal_ratio === "number" ? data.signal_ratio : 0,
+    quality: typeof data.quality === "number" ? data.quality : 0.5,
   };
 }
 
 export function vaultStats(data: unknown): VaultStats {
   if (!isRecord(data)) {
-    return { total_articles: 0, useful_pct: 0, not_useful_pct: 0, sources: [] };
+    return {
+      total_articles: 0,
+      signal_pct: 0,
+      noise_pct: 0,
+      gold_count: 0,
+      gold_pct: 0,
+      sources: [],
+    };
   }
   const sources = Array.isArray(data.sources)
     ? data.sources.flatMap((row) => {
@@ -147,9 +161,71 @@ export function vaultStats(data: unknown): VaultStats {
     : [];
   return {
     total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
-    useful_pct: typeof data.useful_pct === "number" ? data.useful_pct : 0,
-    not_useful_pct: typeof data.not_useful_pct === "number" ? data.not_useful_pct : 0,
+    signal_pct: typeof data.signal_pct === "number" ? data.signal_pct : 0,
+    noise_pct: typeof data.noise_pct === "number" ? data.noise_pct : 0,
+    gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
+    gold_pct: typeof data.gold_pct === "number" ? data.gold_pct : 0,
     sources,
+  };
+}
+
+export function vaultOverview(data: unknown): VaultOverview {
+  if (!isRecord(data)) {
+    return {
+      sources_total: 0,
+      sources_enabled: 0,
+      source_kinds: [],
+      to_review: 0,
+      stale_after_days: 14,
+      total_articles: 0,
+      processed_count: 0,
+      processed_pct: 0,
+      read_count: 0,
+      read_pct: 0,
+      signal_count: 0,
+      noise_count: 0,
+      gold_count: 0,
+      stale_count: 0,
+      signal_pct: 0,
+      noise_pct: 0,
+      gold_pct: 0,
+      stale_pct: 0,
+    };
+  }
+  const source_kinds = Array.isArray(data.source_kinds)
+    ? data.source_kinds.flatMap((row) => {
+        if (!isRecord(row) || typeof row.id !== "string" || typeof row.label !== "string") {
+          return [];
+        }
+        return [
+          {
+            id: row.id,
+            label: row.label,
+            source_count: typeof row.source_count === "number" ? row.source_count : 0,
+          },
+        ];
+      })
+    : [];
+  return {
+    sources_total: typeof data.sources_total === "number" ? data.sources_total : 0,
+    sources_enabled: typeof data.sources_enabled === "number" ? data.sources_enabled : 0,
+    source_kinds,
+    to_review: typeof data.to_review === "number" ? data.to_review : 0,
+    stale_after_days:
+      typeof data.stale_after_days === "number" ? data.stale_after_days : 14,
+    total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
+    processed_count: typeof data.processed_count === "number" ? data.processed_count : 0,
+    processed_pct: typeof data.processed_pct === "number" ? data.processed_pct : 0,
+    read_count: typeof data.read_count === "number" ? data.read_count : 0,
+    read_pct: typeof data.read_pct === "number" ? data.read_pct : 0,
+    signal_count: typeof data.signal_count === "number" ? data.signal_count : 0,
+    noise_count: typeof data.noise_count === "number" ? data.noise_count : 0,
+    gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
+    stale_count: typeof data.stale_count === "number" ? data.stale_count : 0,
+    signal_pct: typeof data.signal_pct === "number" ? data.signal_pct : 0,
+    noise_pct: typeof data.noise_pct === "number" ? data.noise_pct : 0,
+    gold_pct: typeof data.gold_pct === "number" ? data.gold_pct : 0,
+    stale_pct: typeof data.stale_pct === "number" ? data.stale_pct : 0,
   };
 }
 

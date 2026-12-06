@@ -45,21 +45,75 @@ describe("lib/api request helpers", () => {
   it("builds query strings and maps FastAPI detail errors", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "Article not found." }, 404));
     const { listArticles, ApiError } = await import("@/lib/api");
-    await expect(listArticles({ preference: "useful", source_id: 2, q: "docs" })).rejects.toEqual(
+    await expect(listArticles({ preference: "signal", source_id: 2, q: "docs" })).rejects.toEqual(
       expect.objectContaining({ status: 404, message: "Article not found." }),
     );
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "/bff/api/articles?preference=useful&source_id=2&q=docs",
+      "/bff/api/articles?preference=signal&source_id=2&q=docs",
     );
     expect(ApiError).toBeTypeOf("function");
   });
 
-  it("prefers bulk and stats endpoints", async () => {
+  it("posts triage executive summary through /bff", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        summary: "Themes: data.",
+        article_ids: [1, 2],
+        model: "gemma4:31b",
+        article_count: 2,
+      }),
+    );
+    const { postTriageSummary } = await import("@/lib/api");
+    await expect(postTriageSummary({ limit: 20 })).resolves.toMatchObject({
+      summary: "Themes: data.",
+      article_ids: [1, 2],
+      model: "gemma4:31b",
+      article_count: 2,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/bff/api/articles/triage/summary",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ limit: 20 }),
+      }),
+    );
+  });
+
+  it("sends ollama_api_key only when non-empty", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        summary: "ok",
+        article_ids: [],
+        model: "gemma4:31b",
+        article_count: 0,
+      }),
+    );
+    const { postTriageSummary } = await import("@/lib/api");
+    await postTriageSummary({ limit: 5, ollama_api_key: "  sk-ui  " });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/bff/api/articles/triage/summary",
+      expect.objectContaining({
+        body: JSON.stringify({ limit: 5, ollama_api_key: "sk-ui" }),
+      }),
+    );
+  });
+
+  it("prefers bulk, overview, and stats endpoints", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ updated: 2 }))
-      .mockResolvedValueOnce(jsonResponse({ total_articles: 5, useful_pct: 20, not_useful_pct: 10, sources: [] }));
-    const { preferBulk, getStats } = await import("@/lib/api");
+      .mockResolvedValueOnce(
+        jsonResponse({
+          sources_total: 3,
+          sources_enabled: 2,
+          to_review: 4,
+          total_articles: 5,
+          source_kinds: [{ id: "substack", label: "Substack", source_count: 2 }],
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ total_articles: 5, signal_pct: 20, noise_pct: 10, sources: [] }));
+    const { preferBulk, getOverview, getStats } = await import("@/lib/api");
     await expect(preferBulk([1, 2], "gold")).resolves.toEqual({ updated: 2 });
+    await expect(getOverview()).resolves.toMatchObject({ to_review: 4, sources_enabled: 2 });
     await expect(getStats()).resolves.toMatchObject({ total_articles: 5 });
   });
 

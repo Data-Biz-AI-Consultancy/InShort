@@ -13,7 +13,7 @@ from app.reading import bulk_set_preference
 def test_bulk_set_preference_empty_ids():
     session = MagicMock()
     with pytest.raises(ConfigError, match="empty"):
-        bulk_set_preference(session, [], Preference.useful)
+        bulk_set_preference(session, [], Preference.signal)
     session.execute.assert_not_called()
 
 
@@ -32,7 +32,7 @@ def test_bulk_set_preference_updates_and_returns_rowcount(monkeypatch):
     result.rowcount = 2
     session.execute.return_value = result
 
-    updated = bulk_set_preference(session, [1, 2, 99], Preference.useful)
+    updated = bulk_set_preference(session, [1, 2, 99], Preference.signal)
 
     assert updated == 2
     session.execute.assert_called_once()
@@ -46,4 +46,4 @@ def test_bulk_set_preference_updates_and_returns_rowcount(monkeypatch):
 def test_bulk_set_preference_rejects_over_cap():
     session = MagicMock()
     with pytest.raises(ConfigError, match="500"):
-        bulk_set_preference(session, list(range(501)), Preference.not_useful)
+        bulk_set_preference(session, list(range(501)), Preference.noise)

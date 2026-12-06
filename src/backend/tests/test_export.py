@@ -44,18 +44,18 @@ def test_export_is_sources_and_articles_only():
 
 def test_preferences_at_or_above_tiers():
     assert preferences_at_or_above(Preference.gold) == [Preference.gold]
-    assert set(preferences_at_or_above(Preference.useful)) == {
-        Preference.useful,
+    assert set(preferences_at_or_above(Preference.signal)) == {
+        Preference.signal,
         Preference.gold,
     }
-    assert set(preferences_at_or_above(Preference.not_useful)) == {
-        Preference.not_useful,
-        Preference.useful,
+    assert set(preferences_at_or_above(Preference.noise)) == {
+        Preference.noise,
+        Preference.signal,
         Preference.gold,
     }
 
 
-def test_build_export_default_excludes_not_useful():
+def test_build_export_default_excludes_noise():
     session = MagicMock()
     sources = session.scalars.return_value
     sources.all.side_effect = [[], []]
@@ -66,7 +66,7 @@ def test_build_export_default_excludes_not_useful():
     compiled = str(
         article_stmt.compile(compile_kwargs={"literal_binds": True})
     ).lower()
-    assert "not_useful" in compiled
+    assert "noise" in compiled
     assert "is distinct from" in compiled or "isdistinctfrom" in compiled
 
 
@@ -81,20 +81,20 @@ def test_build_export_min_preference_gold():
         article_stmt.compile(compile_kwargs={"literal_binds": True})
     ).lower()
     assert "gold" in compiled
-    assert "useful" not in compiled or compiled.count("gold") >= 1
+    assert "signal" not in compiled or compiled.count("gold") >= 1
 
 
-def test_build_export_min_preference_useful_includes_gold():
+def test_build_export_min_preference_signal_includes_gold():
     session = MagicMock()
     session.scalars.return_value.all.side_effect = [[], []]
 
-    build_export(session, min_preference="useful")
+    build_export(session, min_preference="signal")
 
     article_stmt = session.scalars.call_args_list[1].args[0]
     compiled = str(
         article_stmt.compile(compile_kwargs={"literal_binds": True})
     ).lower()
-    assert "useful" in compiled
+    assert "signal" in compiled
     assert "gold" in compiled
 
 

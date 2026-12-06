@@ -131,9 +131,13 @@ docker exec \
   psql -U "$LOCAL_PGUSER" -d "$LOCAL_PGDATABASE" -v ON_ERROR_STOP=1 \
   -c 'ALTER DATABASE "InShort" SET search_path TO "InShort";' \
   -c 'ALTER SCHEMA "InShort" OWNER TO CURRENT_USER;' \
+  -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''noise'\'';' \
+  -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''signal'\'';' \
+  -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''gold'\'';' \
   -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''not_useful'\'';' \
   -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''useful'\'';' \
-  -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''gold'\'';'
+  -c 'UPDATE "InShort".articles SET preference = '\''signal'\''::"InShort".article_preference WHERE preference = '\''useful'\''::"InShort".article_preference;' \
+  -c 'UPDATE "InShort".articles SET preference = '\''noise'\''::"InShort".article_preference WHERE preference = '\''not_useful'\''::"InShort".article_preference;'
 
 echo "Done. Local \"InShort\".sources / \"InShort\".articles now match production."
 echo "Tip: restart api if it was already running (docker compose restart api) so pools refresh."

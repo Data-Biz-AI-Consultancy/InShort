@@ -82,7 +82,7 @@ def build_export(
     """Export sources plus filtered articles (filters AND together).
 
     Default (no ``min_preference``): every article whose preference is not
-    ``not_useful`` (includes ``useful``, ``gold``, and unrated ``null``).
+    ``noise`` (includes ``signal``, ``gold``, and unrated ``null``).
     With ``min_preference``, only that tier and above (nulls excluded).
     """
     if limit is not None and limit < 1:
@@ -98,7 +98,7 @@ def build_export(
             resolved_min = Preference(min_preference)
         else:
             raise ConfigError(
-                "min_preference must be not_useful, useful, or gold."
+                "min_preference must be noise, signal, or gold."
             )
 
     sources = session.scalars(select(Source).order_by(Source.id)).all()
@@ -108,7 +108,7 @@ def build_export(
     )
 
     if resolved_min is None:
-        query = query.where(Article.preference.is_distinct_from(Preference.not_useful))
+        query = query.where(Article.preference.is_distinct_from(Preference.noise))
     else:
         allowed = preferences_at_or_above(resolved_min)
         query = query.where(Article.preference.in_(allowed))

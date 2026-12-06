@@ -36,6 +36,19 @@ class AppConfig(BaseSettings):
     require_api_token: bool = False
     # None → auto: off when REQUIRE_API_TOKEN, on for local/dev.
     expose_docs: bool | None = None
+    # Ollama Cloud (OpenAI-compatible); required for on-demand triage summaries.
+    ollama_api_key: str | None = None
+    ollama_base_url: str = "https://ollama.com/v1"
+    ollama_model: str = "gemma4:31b"
+
+    @field_validator("ollama_api_key", mode="before")
+    @classmethod
+    def empty_ollama_key_as_none(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
 
     @field_validator("api_token", mode="before")
     @classmethod

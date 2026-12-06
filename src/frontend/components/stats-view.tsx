@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { errorMessage, exportJson, getStats } from "@/lib/api";
-import { formatPct, formatRatio } from "@/lib/format";
+import { formatRatio } from "@/lib/format";
 import type { Preference, VaultStats } from "@/lib/types";
 
 export function StatsView() {
@@ -61,65 +61,50 @@ export function StatsView() {
   return (
     <main>
       <h1>Stats</h1>
-      <p className="lede">Vault signal and JSON export for the agent loop.</p>
+      <p className="lede">
+        Per-source quality and JSON export. High-level KPIs live on{" "}
+        <a href="/">Overview</a>.
+      </p>
 
       <p className="status">{status}</p>
 
       {stats ? (
-        <div className="stack" style={{ marginBottom: "2.5rem" }}>
-          <div className="surface">
-            <h2>Global</h2>
-            <div className="row" style={{ gap: "2rem" }}>
-              <div>
-                <div className="meta">Total</div>
-                <strong style={{ fontSize: "1.75rem" }}>{stats.total_articles}</strong>
-              </div>
-              <div>
-                <div className="meta">Useful</div>
-                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.useful_pct)}</strong>
-              </div>
-              <div>
-                <div className="meta">Not useful</div>
-                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.not_useful_pct)}</strong>
-              </div>
-            </div>
-          </div>
-
-          <div className="surface">
-            <h2>By source</h2>
-            {stats.sources.length === 0 ? (
-              <p className="empty">No source stats yet.</p>
-            ) : (
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Source</th>
-                    <th>Total</th>
-                    <th>Useful</th>
-                    <th>Not useful</th>
-                    <th>Signal</th>
+        <div className="surface" style={{ marginBottom: "2.5rem" }}>
+          <h2>By source</h2>
+          {stats.sources.length === 0 ? (
+            <p className="empty">No source stats yet.</p>
+          ) : (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Total</th>
+                  <th>Signal</th>
+                  <th>Gold</th>
+                  <th>Noise</th>
+                  <th>Quality</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.sources.map((row) => (
+                  <tr key={`${row.source_id ?? "none"}-${row.name ?? "manual"}`}>
+                    <td>{row.name || "Manual / unlinked"}</td>
+                    <td>{row.total_articles}</td>
+                    <td>{row.signal_count}</td>
+                    <td>{row.gold_count}</td>
+                    <td>{row.noise_count}</td>
+                    <td>{formatRatio(row.quality)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {stats.sources.map((row) => (
-                    <tr key={`${row.source_id ?? "none"}-${row.name ?? "manual"}`}>
-                      <td>{row.name || "Manual / unlinked"}</td>
-                      <td>{row.total_articles}</td>
-                      <td>{row.useful_count}</td>
-                      <td>{row.not_useful_count}</td>
-                      <td>{formatRatio(row.signal_ratio)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       ) : null}
 
       <section className="surface stack">
         <h2>Export</h2>
-        <p className="meta">Default export excludes not_useful. Tier filter: not_useful &lt; useful &lt; gold.</p>
+        <p className="meta">Default export excludes noise. Tier filter: noise &lt; signal &lt; gold.</p>
         <div className="filters">
           <div className="field">
             <label htmlFor="min">Min preference</label>
@@ -128,10 +113,10 @@ export function StatsView() {
               value={minPreference}
               onChange={(event) => setMinPreference(event.target.value as Preference | "")}
             >
-              <option value="">Default (useful + gold)</option>
-              <option value="useful">Useful + gold</option>
+              <option value="">Default (signal + gold)</option>
+              <option value="signal">Signal + gold</option>
               <option value="gold">Gold only</option>
-              <option value="not_useful">Include not useful</option>
+              <option value="noise">Include noise</option>
             </select>
           </div>
           <div className="field">

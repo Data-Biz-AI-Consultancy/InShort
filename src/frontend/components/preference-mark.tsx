@@ -2,9 +2,9 @@ import type { Preference } from "@/lib/types";
 
 export function PreferenceMark({ preference }: { preference: Preference | null }) {
   if (preference === "gold") return <span className="mark-gold">Gold</span>;
-  if (preference === "useful") return <span className="mark-useful">Useful</span>;
-  if (preference === "not_useful") {
-    return <span className="mark-not-useful">Not useful</span>;
+  if (preference === "signal") return <span className="mark-signal">Signal</span>;
+  if (preference === "noise") {
+    return <span className="mark-noise">Noise</span>;
   }
-  return <span className="mark-not-useful">Unrated</span>;
+  return <span className="mark-noise">Unrated</span>;
 }

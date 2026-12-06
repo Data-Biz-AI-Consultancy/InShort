@@ -157,6 +157,11 @@ def cmd_triage(args: argparse.Namespace) -> None:
     _emit(response.json())
 
 
+def cmd_overview(_args: argparse.Namespace) -> None:
+    response = _request("GET", "/api/overview")
+    _emit(response.json())
+
+
 def cmd_stats(_args: argparse.Namespace) -> None:
     response = _request("GET", "/api/stats")
     _emit(response.json())
@@ -265,7 +270,7 @@ def _build_parser() -> argparse.ArgumentParser:
     articles = sub.add_parser("articles", help="GET /api/articles")
     articles.add_argument(
         "--preference",
-        choices=("useful", "gold", "not_useful", "none"),
+        choices=("signal", "gold", "noise", "none"),
         help="Filter by agent preference",
     )
     articles.add_argument(
@@ -287,7 +292,8 @@ def _build_parser() -> argparse.ArgumentParser:
     triage.add_argument("--limit", type=int, default=20, help="Page size (default 20)")
     triage.add_argument("--offset", type=int, default=0, help="Skip N (default 0)")
 
-    sub.add_parser("stats", help="GET /api/stats (vault signal report)")
+    sub.add_parser("overview", help="GET /api/overview (high-level briefing)")
+    sub.add_parser("stats", help="GET /api/stats (per-source signal report)")
 
     article = sub.add_parser("article", help="GET /api/articles/{id}")
     article.add_argument("id", type=int, help="Article id")
@@ -296,8 +302,8 @@ def _build_parser() -> argparse.ArgumentParser:
     prefer.add_argument("id", type=int, help="Article id")
     prefer.add_argument(
         "preference",
-        choices=("useful", "gold", "not_useful"),
-        help="Agent preference (not_useful < useful < gold)",
+        choices=("signal", "gold", "noise"),
+        help="Agent preference (noise < signal < gold)",
     )
 
     prefer_bulk = sub.add_parser(
@@ -312,8 +318,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     prefer_bulk.add_argument(
         "preference",
-        choices=("useful", "gold", "not_useful"),
-        help="Agent preference (not_useful < useful < gold)",
+        choices=("signal", "gold", "noise"),
+        help="Agent preference (noise < signal < gold)",
     )
 
     article_delete = sub.add_parser("article-delete", help="DELETE /api/articles/{id}")
@@ -322,8 +328,8 @@ def _build_parser() -> argparse.ArgumentParser:
     export = sub.add_parser("export", help="GET /api/export (filtered vault dump)")
     export.add_argument(
         "--min-preference",
-        choices=("not_useful", "useful", "gold"),
-        help="Minimum preference tier (gold = gold only; useful = useful+gold)",
+        choices=("noise", "signal", "gold"),
+        help="Minimum preference tier (gold = gold only; signal = signal+gold)",
     )
     export.add_argument("--source-id", type=int, help="Filter by source id")
     export.add_argument(
@@ -349,6 +355,7 @@ def main(argv: list[str] | None = None) -> None:
         "source-delete": cmd_source_delete,
         "articles": cmd_articles,
         "triage": cmd_triage,
+        "overview": cmd_overview,
         "stats": cmd_stats,
         "article": cmd_article,
         "prefer": cmd_prefer,

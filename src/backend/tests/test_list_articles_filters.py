@@ -21,7 +21,7 @@ def test_list_articles_source_id_and_q_and_preference():
 
     rows = list_articles(
         session,
-        preference="useful",
+        preference="signal",
         source_id=7,
         q="doc%_x",
     )
@@ -34,7 +34,7 @@ def test_list_articles_source_id_and_q_and_preference():
     assert "like" in compiled
     assert "escape" in compiled
     assert r"doc\%\_x" in compiled or "doc\\%\\_x" in compiled
-    assert "useful" in compiled
+    assert "signal" in compiled
 
 
 def test_list_articles_preference_none():

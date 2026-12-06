@@ -6,7 +6,7 @@ export type SourcePriority = "high" | "normal";
 
 export type IngestStatus = "pending" | "fetching" | "ready" | "failed";
 
-export type Preference = "not_useful" | "useful" | "gold";
+export type Preference = "noise" | "signal" | "gold";
 
 export type PreferenceFilter = Preference | "none";
 
@@ -24,6 +24,10 @@ export type ArticleListItem = {
   share_worthy: boolean;
   preference: Preference | null;
   preference_at: string | null;
+  ai_score: number | null;
+  ai_scored_at: string | null;
+  source_quality: number;
+  rank_score: number;
 };
 
 export type ArticleDetail = ArticleListItem & {
@@ -60,20 +64,58 @@ export type SourceStats = {
   source_id: number | null;
   name: string | null;
   total_articles: number;
-  useful_count: number;
-  not_useful_count: number;
+  signal_count: number;
+  noise_count: number;
+  gold_count: number;
   signal_ratio: number;
+  quality: number;
 };
 
 export type VaultStats = {
   total_articles: number;
-  useful_pct: number;
-  not_useful_pct: number;
+  signal_pct: number;
+  noise_pct: number;
+  gold_count: number;
+  gold_pct: number;
   sources: SourceStats[];
+};
+
+export type SourceKindStat = {
+  id: string;
+  label: string;
+  source_count: number;
+};
+
+export type VaultOverview = {
+  sources_total: number;
+  sources_enabled: number;
+  source_kinds: SourceKindStat[];
+  to_review: number;
+  stale_after_days: number;
+  total_articles: number;
+  processed_count: number;
+  processed_pct: number;
+  read_count: number;
+  read_pct: number;
+  signal_count: number;
+  noise_count: number;
+  gold_count: number;
+  stale_count: number;
+  signal_pct: number;
+  noise_pct: number;
+  gold_pct: number;
+  stale_pct: number;
 };
 
 export type BulkPreferResult = {
   updated: number;
+};
+
+export type TriageSummaryResult = {
+  summary: string;
+  article_ids: number[];
+  model: string;
+  article_count: number;
 };
 
 export type ExportPayload = {

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.errors import ConfigError, NotFoundError
+from app.errors import ConfigError, NotFoundError, ServiceUnavailableError, UpstreamError
 from app.models import Preference
 from app.reading import (
     TRIAGE_LIMIT_DEFAULT,
@@ -18,6 +18,11 @@ from app.reading import (
     list_articles,
     list_triage_articles,
     patch_article,
+)
+from app.triage_summary import (
+    TRIAGE_SUMMARY_LIMIT_DEFAULT,
+    TRIAGE_SUMMARY_LIMIT_MAX,
+    generate_triage_summary,
 )
 
 
@@ -54,11 +59,56 @@ class ArticlePatch(BaseModel):
     preference: Preference | None = Field(
         default=None,
         description=(
-            "Agent preference label: `not_useful`, `useful`, or `gold`. "
+            "Agent preference label: `noise`, `signal`, or `gold`. "
             "Send `null` to clear preference and preference_at. "
             "Omit the field to leave preference unchanged."
         ),
         examples=["gold"],
+    )
+    ai_score: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description=(
+            "Hermes queue score 0..1; overrides source_quality in rank order. "
+            "Send `null` to clear ai_score and ai_scored_at."
+        ),
+        examples=[0.92],
+    )
+
+
+class TriageSummaryIn(BaseModel):
+    """Optional filters for on-demand executive summary of the unrated queue."""
+
+    limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=TRIAGE_SUMMARY_LIMIT_MAX,
+        description=(
+            f"Max articles sent to the model (default {TRIAGE_SUMMARY_LIMIT_DEFAULT}, "
+            f"max {TRIAGE_SUMMARY_LIMIT_MAX})."
+        ),
+        examples=[20],
+    )
+    source_id: int | None = Field(
+        default=None,
+        description="Filter to articles from this source id.",
+        examples=[1],
+    )
+    q: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Case-insensitive substring match on title or extracted_text.",
+        examples=["documentation"],
+    )
+    ollama_api_key: str | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "Optional Ollama Cloud API key for this request only; never stored or "
+            "returned. When omitted, the server uses `OLLAMA_API_KEY` from the environment."
+        ),
+        json_schema_extra={"writeOnly": True},
     )
 
 
@@ -73,7 +123,7 @@ class BulkPreferenceIn(BaseModel):
     )
     preference: Preference = Field(
         description=(
-            "Required preference: `not_useful`, `useful`, or `gold` "
+            "Required preference: `noise`, `signal`, or `gold` "
             "(no clear-null)."
         ),
         examples=["gold"],
@@ -91,7 +141,7 @@ class BulkPreferenceIn(BaseModel):
     ),
 )
 def get_articles(
-    preference: Literal["useful", "gold", "not_useful", "none"] | None = Query(
+    preference: Literal["signal", "gold", "noise", "none"] | None = Query(
         default=None,
         description=(
             "Filter by preference state. "
@@ -172,6 +222,44 @@ def get_triage(
     )
 
 
+@router.post(
+    "/triage/summary",
+    summary="Executive summary of unrated triage queue",
+    description=(
+        "Generate an on-demand executive brief for the current unrated queue "
+        "(`preference` is null), using Ollama Cloud. Respects the same optional "
+        "`source_id` and `q` filters as `GET /api/articles/triage`. "
+        "Sends up to `limit` articles (title + excerpt) to the model; nothing "
+        "is stored in the database.\n\n"
+        "Requires an Ollama API key: optional body field `ollama_api_key` for this "
+        "request, else server env `OLLAMA_API_KEY`. Returns 503 when neither is set."
+    ),
+    responses={
+        200: {
+            "description": "Ephemeral summary plus article ids included in the prompt.",
+        },
+        400: {"description": "Invalid limit or filters."},
+        502: {"description": "Ollama Cloud error."},
+        503: {"description": "OLLAMA_API_KEY not configured."},
+    },
+)
+def post_triage_summary(
+    payload: TriageSummaryIn | None = Body(default=None),
+    session: Session = Depends(get_session),
+) -> dict:
+    body = payload or TriageSummaryIn()
+    limit = body.limit if body.limit is not None else TRIAGE_SUMMARY_LIMIT_DEFAULT
+    return _call(
+        lambda: generate_triage_summary(
+            session,
+            source_id=body.source_id,
+            q=body.q,
+            limit=limit,
+            ollama_api_key=body.ollama_api_key,
+        )
+    )
+
+
 @router.get(
     "/{article_id}",
     summary="Get article detail",
@@ -204,9 +292,9 @@ def get_article(
 def patch_bulk(
     payload: BulkPreferenceIn = Body(
         openapi_examples={
-            "mark_useful": {
-                "summary": "Mark several useful",
-                "value": {"ids": [1, 2, 3], "preference": "useful"},
+            "mark_signal": {
+                "summary": "Mark several signal",
+                "value": {"ids": [1, 2, 3], "preference": "signal"},
             },
             "mark_gold": {
                 "summary": "Mark several gold",
@@ -227,9 +315,13 @@ def patch_bulk(
     summary="Update article state (preference + triage flags)",
     description=(
         "Agent endpoint to update per-article state.\n\n"
+        "**Hermes rank score**\n"
+        "- `ai_score`: 0..1 float or `null` (clear); sets `ai_scored_at` when set.\n"
+        "- List/triage order: source priority → `coalesce(ai_score, source_quality)` "
+        "→ `published_at`.\n\n"
         "**Preference (primary agent signal, tiered)**\n"
-        "- `preference`: `not_useful` | `useful` | `gold` | `null` (clear)\n"
-        "- `not_useful` = noise; `useful` = keep; `gold` = highest signal.\n"
+        "- `preference`: `noise` | `signal` | `gold` | `null` (clear)\n"
+        "- `noise` = low signal; `signal` = keep; `gold` = highest signal.\n"
         "- Setting a non-null preference also sets `preference_at` to now (UTC).\n"
         "- Clearing with `null` clears both `preference` and `preference_at`.\n\n"
         "**Independent triage flags** (booleans; do not collapse into one status)\n"
@@ -238,8 +330,8 @@ def patch_bulk(
         "Returns the full article detail after the patch.\n\n"
         "**Examples for agents**\n"
         "- Mark gold: `{\"preference\": \"gold\"}`\n"
-        "- Mark useful: `{\"preference\": \"useful\"}`\n"
-        "- Mark not useful and skip: `{\"preference\": \"not_useful\", \"skipped\": true}`\n"
+        "- Mark signal: `{\"preference\": \"signal\"}`\n"
+        "- Mark noise and skip: `{\"preference\": \"noise\", \"skipped\": true}`\n"
         "- Clear preference: `{\"preference\": null}`\n"
         "- Opened only: `{\"opened\": true}`"
     ),
@@ -260,14 +352,14 @@ def patch_flags(
                 "description": "Highest-signal preference for synthesis priority.",
                 "value": {"preference": "gold"},
             },
-            "mark_useful": {
-                "summary": "Mark article useful",
+            "mark_signal": {
+                "summary": "Mark article signal",
                 "description": "General keep-for-context signal.",
-                "value": {"preference": "useful"},
+                "value": {"preference": "signal"},
             },
-            "mark_not_useful_and_skip": {
-                "summary": "Mark not useful and skip",
-                "value": {"preference": "not_useful", "skipped": True},
+            "mark_noise_and_skip": {
+                "summary": "Mark noise and skip",
+                "value": {"preference": "noise", "skipped": True},
             },
             "clear_preference": {
                 "summary": "Clear preference",
@@ -307,3 +399,7 @@ def _call(fn):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ConfigError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ServiceUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except UpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

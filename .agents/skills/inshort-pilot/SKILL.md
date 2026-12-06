@@ -13,18 +13,18 @@ One Postgres database named **`InShort`** is the one local tenant. Tables live i
 
 **Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Pilot base URL: `https://inshort.databizaitech.com` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. Pilot OpenAPI: `/docs` (`EXPOSE_DOCS=1`).
 
-Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): triage, articles, sources, stats/export. Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN`. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
+Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): overview (`/`), triage (`/triage`), articles, sources, stats/export. Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN`. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
 
-Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, Ollama, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database.
+Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, live Ollama/LLM scoring in ingest, Notion, persisted summary rows, notes, messages, drafts, and settings rows. A later tenant is another database. On-demand triage briefs use Ollama Cloud (`OLLAMA_*`, `app/ollama_client.py`, `app/triage_summary.py`); responses are ephemeral. `app/ai_score.py` stays dormant for ingest (Hermes writes `ai_score` via PATCH).
 
 ## What is already here
 
 - [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` plus `api` and `web`. Containers: `postgres`, `api`, `web` (prod TLS profile also adds `caddy`; keep local and prod compose files separate).
-- [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources` and `articles` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all` on startup.
+- [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources` and `articles` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all`, then idempotent preference enum sync + legacy row migration (`useful`→`signal`, `not_useful`→`noise`).
 - [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health` and the agent API. Refresh is a request, not a scheduler.
 - [src/backend/app/url_safety.py](../../../src/backend/app/url_safety.py) blocks private/link-local/metadata fetch targets; [extract.py](../../../src/backend/app/extract.py) re-validates redirects and caps bodies.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Datapreneur is `high`; the others are `normal`. Data Berlin is a roundup (newsletter body only).
-- [src/frontend](../../../src/frontend) — optional schema-aligned UI (triage / articles / sources / stats-export) + `/bff`; La Passione tokens in [DESIGN.md](../../../src/frontend/DESIGN.md). Agent rules live in root [AGENTS.md](../../../AGENTS.md) only.
+- [src/frontend](../../../src/frontend) — optional schema-aligned UI (overview / triage / articles / sources / stats-export) + `/bff`; La Passione tokens in [DESIGN.md](../../../src/frontend/DESIGN.md). Agent rules live in root [AGENTS.md](../../../AGENTS.md) only.
 - [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`. Prod TLS / Release **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host before `--profile tls` (caddy `hash-password`; escape `$` as `$$` — see [.env.production.example](../../../.env.production.example)).
 
 Do not scaffold this stack again. Postgres 18 mounts `/var/lib/postgresql`, not `/var/lib/postgresql/data`. Recreate the volume after renaming the database or nuking tables (`docker compose down -v`).
@@ -50,7 +50,7 @@ uvicorn app.main:app --reload --port 8010
 
 ### Clone prod → local DB
 
-Prod Postgres is not published. With local `postgres` up: `export HETZNER_HOST=…` (or `INSHORT_SSH_HOST`) then [scripts/db-clone-from-prod](../../../scripts/db-clone-from-prod) (`-y` skips the overwrite prompt). Optional `HETZNER_SSH_USER` / `HETZNER_DEPLOY_PATH` / `HETZNER_SSH_IDENTITY`. Overwrites local schema `InShort` and syncs preference enum labels (`gold` included); do not commit dumps.
+Prod Postgres is not published. With local `postgres` up: `export HETZNER_HOST=…` (or `INSHORT_SSH_HOST`) then [scripts/db-clone-from-prod](../../../scripts/db-clone-from-prod) (`-y` skips the overwrite prompt). Optional `HETZNER_SSH_USER` / `HETZNER_DEPLOY_PATH` / `HETZNER_SSH_IDENTITY`. Overwrites local schema `InShort` and syncs `article_preference` labels (`noise`, `signal`, `gold`) plus legacy row migration; do not commit dumps.
 
 ### Optional UI
 
@@ -78,13 +78,14 @@ python -m app.cli sources
 python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --priority high
 python -m app.cli source-patch 1 --name "Data Biz AI" --priority high
 python -m app.cli source-delete 1
-python -m app.cli articles --preference useful --source-id 1 --q documentation
+python -m app.cli articles --preference signal --source-id 1 --q documentation
 python -m app.cli triage --limit 20 --offset 0
-python -m app.cli prefer-bulk 1 2 3 useful
+python -m app.cli prefer-bulk 1 2 3 signal
 python -m app.cli prefer 1 gold
+python -m app.cli overview
 python -m app.cli stats
 python -m app.cli article 1
-python -m app.cli prefer 1 useful
+python -m app.cli prefer 1 signal
 python -m app.cli export --min-preference gold --limit 5
 python -m app.cli article-delete 1
 ```
@@ -98,9 +99,9 @@ On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com
 | Table | Role |
 | --- | --- |
 | `sources` | `name`, `feed_url` (unique), `priority` (`high` or `normal`), `enabled`, `ingest_status` (`pending`, `fetching`, `ready`, `failed`), `last_fetch_at`, `freshness_note` |
-| `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`not_useful` / `useful` / `gold` / null), `preference_at` |
+| `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`noise` / `signal` / `gold` / null), `preference_at`, Hermes `ai_score` (0..1, nullable), `ai_scored_at` |
 
-Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
+Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `overview`, `source_kind`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
 ## API
 
@@ -110,17 +111,19 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
 - `PATCH /api/sources/{id}` → optional `name`, `priority`, `enabled` (not `feed_url`)
 - `DELETE /api/sources/{id}` → 204 (article `source_id` set null)
-- `POST /api/ingest/refresh` → non-blocking; poll `GET /api/sources`. Verified seeds insert only when sources is empty so deletes stick.
+- `POST /api/ingest/refresh` → non-blocking; poll `GET /api/sources`. Enabled sources refresh in priority → source quality → staleness order. Verified seeds insert only when sources is empty so deletes stick.
 - `POST /api/ingest/refresh/{id}` → selective refresh → 202; missing → 404; disabled → 400
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
-- `GET /api/articles?preference=useful|gold|not_useful|none&source_id=&q=` — filters AND together
+- `GET /api/articles?preference=signal|gold|noise|none&source_id=&q=` — filters AND together; sorted by priority → `coalesce(ai_score, source_quality)` → `published_at` → `id`
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` → unrated articles with full text (limit max 100)
-- `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`
-- `PATCH /api/articles/bulk` `{ids, preference}` (`not_useful` \| `useful` \| `gold`) → `{"updated": N}` (cap 500)
-- `PATCH /api/articles/{id}` → optional triage flags and `preference` (`not_useful` \| `useful` \| `gold`)
+- `POST /api/articles/triage/summary` → optional `{limit?, source_id?, q?, ollama_api_key?}`; Ollama Cloud executive brief (default limit 20, max 50; body key or env `OLLAMA_API_KEY`). UI triage page can store a tab-scoped encrypted key (`src/frontend/lib/ollama-key-vault.ts`, `sessionStorage` keys `inshort.ollama_wrap.v1` / `inshort.ollama_api_key.v1`) and passes `ollama_api_key` via `/bff` only for this POST
+- `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`, `source_quality`, `rank_score`
+- `PATCH /api/articles/bulk` `{ids, preference}` (`noise` \| `signal` \| `gold`) → `{"updated": N}` (cap 500)
+- `PATCH /api/articles/{id}` → optional triage flags, `preference`, and Hermes `ai_score` (0..1 or null)
 - `DELETE /api/articles/{id}` → 204
-- `GET /api/stats` → `{total_articles, useful_pct, not_useful_pct, sources[{source_id, name, total_articles, useful_count, not_useful_count, signal_ratio}]}`
-- `GET /api/export?min_preference=&source_id=&limit=` → `{sources, articles}`; default excludes `not_useful`; tier filter `not_useful` < `useful` < `gold`
+- `GET /api/overview` → sources, `source_kinds` (Substack / WordPress / YouTube / Medium from `feed_url`), `to_review` (unrated within 14d), `stale_count`/`stale_pct` (unrated older than 14d; computed, not a preference enum), `processed_count`/`processed_pct` (preference set), `read_count`/`read_pct` (`opened`), global preference KPIs
+- `GET /api/stats` → global counts/`gold_pct`; per-source `gold_count`, gold-aware `quality` (`signal_ratio` alias)
+- `GET /api/export?min_preference=&source_id=&limit=` → `{sources, articles}`; default excludes `noise`; tier filter `noise` < `signal` < `gold`
 
 **Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.
 

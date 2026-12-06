@@ -6,6 +6,7 @@ import {
   exportPayload,
   sourceItem,
   sourceList,
+  vaultOverview,
   vaultStats,
 } from "@/lib/normalize";
 import type {
@@ -18,6 +19,8 @@ import type {
   Source,
   SourceCreate,
   SourcePatch,
+  TriageSummaryResult,
+  VaultOverview,
   VaultStats,
 } from "@/lib/types";
 
@@ -146,6 +149,36 @@ export async function listArticles(filters?: {
   );
 }
 
+export async function postTriageSummary(body?: {
+  limit?: number;
+  source_id?: number;
+  q?: string;
+  ollama_api_key?: string;
+}): Promise<TriageSummaryResult> {
+  const payload: Record<string, unknown> = {};
+  if (body?.limit != null) payload.limit = body.limit;
+  if (body?.source_id != null) payload.source_id = body.source_id;
+  if (body?.q != null) payload.q = body.q;
+  const key = body?.ollama_api_key?.trim();
+  if (key) payload.ollama_api_key = key;
+  const data = await request("/api/articles/triage/summary", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  if (!data || typeof data !== "object" || !("summary" in data)) {
+    throw new ApiError(500, "Triage summary returned an unexpected shape");
+  }
+  const row = data as Record<string, unknown>;
+  return {
+    summary: String(row.summary ?? ""),
+    article_ids: Array.isArray(row.article_ids)
+      ? row.article_ids.map((id) => Number(id))
+      : [],
+    model: String(row.model ?? ""),
+    article_count: Number(row.article_count ?? 0),
+  };
+}
+
 export async function getTriage(filters?: {
   source_id?: number;
   q?: string;
@@ -194,6 +227,10 @@ export async function preferBulk(
 
 export async function deleteArticle(id: number | string): Promise<void> {
   await request(`/api/articles/${id}`, { method: "DELETE" });
+}
+
+export async function getOverview(): Promise<VaultOverview> {
+  return vaultOverview(await request("/api/overview"));
 }
 
 export async function getStats(): Promise<VaultStats> {

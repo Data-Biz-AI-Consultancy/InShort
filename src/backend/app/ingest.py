@@ -6,7 +6,7 @@ import logging
 from datetime import datetime, timezone
 
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.capture import CaptureAssessment, assess_capture, freshness_warning
@@ -15,6 +15,7 @@ from app.extract import canonical_url, extract_text, fetch_bytes, fetch_page, pa
 from app.feed_parse import parse_feed
 from app.feeds import ROUNDUP_FEED_URLS, SEED_SOURCES
 from app.models import Article, CaptureStatus, IngestStatus, Source, SourcePriority
+from app.rank import DEFAULT_SOURCE_QUALITY, source_quality_subquery
 from app.serialize import iso
 from app.url_safety import UnsafeURLError, assert_public_http_url
 
@@ -141,8 +142,17 @@ def source_dict(source: Source) -> dict:
 
 
 def mark_sources_fetching(session: Session) -> list[int]:
+    quality_sq = source_quality_subquery()
     sources = session.scalars(
-        select(Source).where(Source.enabled.is_(True)).order_by(Source.id)
+        select(Source)
+        .outerjoin(quality_sq, Source.id == quality_sq.c.source_id)
+        .where(Source.enabled.is_(True))
+        .order_by(
+            case((Source.priority == SourcePriority.high, 0), else_=1),
+            func.coalesce(quality_sq.c.source_quality, DEFAULT_SOURCE_QUALITY).desc(),
+            Source.last_fetch_at.asc().nulls_first(),
+            Source.id,
+        )
     ).all()
     for source in sources:
         source.ingest_status = IngestStatus.fetching

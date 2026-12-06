@@ -19,12 +19,12 @@ def test_article_list_item_includes_preference_fields():
         skipped=False,
         save_worthy=False,
         share_worthy=False,
-        preference=Preference.useful,
+        preference=Preference.signal,
         preference_at=datetime(2026, 12, 6, tzinfo=timezone.utc),
     )
     source = SimpleNamespace(name="Datapreneur", priority="high")
     row = article_list_item(article, source)
-    assert row["preference"] == "useful"
+    assert row["preference"] == "signal"
     assert row["preference_at"] == "2026-12-06T00:00:00+00:00"
     assert "summary" not in row
 
@@ -54,11 +54,11 @@ def test_export_rows_include_ingest_and_preference():
         skipped=False,
         save_worthy=False,
         share_worthy=False,
-        preference=Preference.not_useful,
+        preference=Preference.noise,
         preference_at=None,
     )
     assert source_row(source)["ingest_status"] == "ready"
-    assert article_row(article)["preference"] == "not_useful"
+    assert article_row(article)["preference"] == "noise"
 
 
 def test_article_list_item_serializes_gold():

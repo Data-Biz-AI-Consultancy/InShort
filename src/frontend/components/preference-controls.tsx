@@ -3,9 +3,9 @@
 import type { Preference } from "@/lib/types";
 
 const OPTIONS: { value: Preference; label: string }[] = [
-  { value: "useful", label: "Useful" },
+  { value: "signal", label: "Signal" },
   { value: "gold", label: "Gold" },
-  { value: "not_useful", label: "Not useful" },
+  { value: "noise", label: "Noise" },
 ];
 
 type Props = {

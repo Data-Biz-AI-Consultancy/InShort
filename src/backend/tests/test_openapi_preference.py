@@ -6,8 +6,8 @@ from app.models import Preference
 
 def test_preference_enum_includes_gold():
     assert {member.value for member in Preference} == {
-        "not_useful",
-        "useful",
+        "noise",
+        "signal",
         "gold",
     }
 
@@ -17,7 +17,7 @@ def test_openapi_preference_enum_includes_gold():
     components = schema["components"]["schemas"]
     preference = components.get("Preference")
     assert preference is not None
-    assert set(preference["enum"]) == {"not_useful", "useful", "gold"}
+    assert set(preference["enum"]) == {"noise", "signal", "gold"}
 
 
 def test_openapi_export_query_params():

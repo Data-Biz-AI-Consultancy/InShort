@@ -233,17 +233,17 @@ button:disabled {
   color: var(--void);
 }
 
-.btn-prefer[data-preference="useful"].is-active {
+.btn-prefer[data-preference="signal"].is-active {
   background: var(--white);
   color: var(--void);
   border-color: var(--white);
 }
 
-.btn-prefer[data-preference="not_useful"] {
+.btn-prefer[data-preference="noise"] {
   color: var(--muted);
 }
 
-.btn-prefer[data-preference="not_useful"].is-active {
+.btn-prefer[data-preference="noise"].is-active {
   border-color: var(--gold-muted);
   color: var(--gold-muted);
 }
@@ -256,7 +256,7 @@ button:disabled {
   font-size: 0.75rem;
 }
 
-.mark-useful {
+.mark-signal {
   color: var(--white);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -264,7 +264,7 @@ button:disabled {
   font-size: 0.75rem;
 }
 
-.mark-not-useful {
+.mark-noise {
   color: var(--muted);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -287,6 +287,14 @@ textarea:focus {
   outline: 1px solid var(--gold);
   outline-offset: 0;
   border-color: var(--gold);
+}
+
+input.ollama-key-input {
+  width: auto;
+  min-width: 9rem;
+  max-width: 14rem;
+  font-size: 0.875rem;
+  padding: 0.45rem 0.65rem;
 }
 
 .field {
@@ -344,6 +352,15 @@ textarea:focus {
   line-height: 1.2;
 }
 
+.executive-summary {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  color: var(--white);
+  font-size: 0.95rem;
+  border-left: 2px solid var(--gold-muted);
+  padding-left: 1rem;
+}
+
 .extract {
   margin: 0;
   white-space: pre-wrap;
@@ -381,6 +398,40 @@ textarea:focus {
   padding: 2rem 0;
 }
 
+.channel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.channel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.channel-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.channel-status {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.channel-status.active {
+  color: var(--gold);
+}
+
 @media (max-width: 640px) {
   h1 {
     font-size: 2.25rem;
@@ -395,3 +446,4 @@ textarea:focus {
     align-items: flex-start;
   }
 }
+
