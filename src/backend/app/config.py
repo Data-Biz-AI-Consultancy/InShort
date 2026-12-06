@@ -6,12 +6,26 @@ from pathlib import Path
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ROOT_DIR = Path(__file__).resolve().parents[3]
+
+def _discover_root() -> Path:
+    """Repo root locally; package parent in the Docker image (/app)."""
+    here = Path(__file__).resolve().parent
+    for path in (here, *here.parents):
+        if (path / "docker-compose.yml").is_file() or (path / ".env").is_file():
+            return path
+        if path.parent == path:
+            break
+    # Docker image layout: /app/app/config.py → /app
+    return here.parent
+
+
+ROOT_DIR = _discover_root()
+_ENV_FILE = ROOT_DIR / ".env"
 
 
 class AppConfig(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=ROOT_DIR / ".env",
+        env_file=_ENV_FILE if _ENV_FILE.is_file() else None,
         env_file_encoding="utf-8",
         extra="ignore",
     )
