@@ -12,6 +12,7 @@ EXPECTED = {
     ("GET", "/api/articles"),
     ("GET", "/api/articles/{article_id}"),
     ("PATCH", "/api/articles/{article_id}"),
+    ("DELETE", "/api/articles/{article_id}"),
     ("GET", "/api/export"),
 }
 

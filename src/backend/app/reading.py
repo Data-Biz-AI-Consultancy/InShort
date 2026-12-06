@@ -68,8 +68,15 @@ def patch_article(session: Session, article_id: int, fields: dict) -> dict:
     return article_detail(session, article.id)
 
 
+def delete_article(session: Session, article_id: int) -> None:
+    article = require_article(session, article_id)
+    session.delete(article)
+    session.commit()
+
+
 def require_article(session: Session, article_id: int) -> Article:
     article = session.get(Article, article_id)
     if article is None:
         raise NotFoundError("Article not found.")
     return article
+
