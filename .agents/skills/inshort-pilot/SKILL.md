@@ -59,11 +59,14 @@ python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --pr
 python -m app.cli source-patch 1 --name "Data Biz AI" --priority high
 python -m app.cli source-delete 1
 python -m app.cli articles --preference useful --source-id 1 --q documentation
+python -m app.cli triage --limit 20 --offset 0
+python -m app.cli prefer-bulk 1 2 3 useful
+python -m app.cli stats
 python -m app.cli article 1
 python -m app.cli prefer 1 useful
-python -m app.cli prefer-bulk 1 2 3 useful
 python -m app.cli article-delete 1
 ```
+
 
 
 On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com`.
@@ -75,7 +78,7 @@ On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com
 | `sources` | `name`, `feed_url` (unique), `priority` (`high` or `normal`), `enabled`, `ingest_status` (`pending`, `fetching`, `ready`, `failed`), `last_fetch_at`, `freshness_note` |
 | `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`useful` / `not_useful` / null), `preference_at` |
 
-Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
+Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
 ## API
 
@@ -89,11 +92,15 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `POST /api/ingest/refresh/{id}` → selective refresh → 202; missing → 404; disabled → 400
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
 - `GET /api/articles?preference=useful|not_useful|none&source_id=&q=` — filters AND together
+- `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` → unrated articles with full text (limit max 100)
 - `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`
 - `PATCH /api/articles/bulk` `{ids, preference}` → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` → optional triage flags and `preference`
 - `DELETE /api/articles/{id}` → 204
+- `GET /api/stats` → `{total_articles, useful_pct, not_useful_pct, sources[{source_id, name, total_articles, useful_count, not_useful_count, signal_ratio}]}`
 - `GET /api/export` → `{sources, articles}`
+
+**Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.
 
 Missing articles are HTTP 404 `{"detail": "Article not found."}`.
 

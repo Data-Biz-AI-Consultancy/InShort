@@ -27,3 +27,15 @@ def article_list_item(article, source) -> dict:
         "preference": enum_value(article.preference),
         "preference_at": iso(article.preference_at),
     }
+
+
+def article_detail_item(article, source) -> dict:
+    detail = article_list_item(article, source)
+    detail.update(
+        {
+            "canonical_url": article.canonical_url,
+            "author": article.author,
+            "extracted_text": article.extracted_text,
+        }
+    )
+    return detail

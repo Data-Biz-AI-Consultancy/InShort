@@ -12,10 +12,12 @@ EXPECTED = {
     ("PATCH", "/api/sources/{source_id}"),
     ("DELETE", "/api/sources/{source_id}"),
     ("GET", "/api/articles"),
+    ("GET", "/api/articles/triage"),
     ("GET", "/api/articles/{article_id}"),
     ("PATCH", "/api/articles/bulk"),
     ("PATCH", "/api/articles/{article_id}"),
     ("DELETE", "/api/articles/{article_id}"),
+    ("GET", "/api/stats"),
     ("GET", "/api/export"),
 }
 

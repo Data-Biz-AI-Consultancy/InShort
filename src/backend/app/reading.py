@@ -12,20 +12,22 @@ from app.models import (
     Source,
     SourcePriority,
 )
-from app.serialize import article_list_item
+from app.serialize import article_detail_item, article_list_item
+
+TRIAGE_LIMIT_DEFAULT = 20
+TRIAGE_LIMIT_MAX = 100
 
 
 def _escape_ilike(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def list_articles(
-    session: Session,
+def _articles_query(
     *,
     preference: str | None = None,
     source_id: int | None = None,
     q: str | None = None,
-) -> list[dict]:
+):
     rank = case((Source.priority == SourcePriority.high, 0), else_=1)
     query = (
         select(Article, Source)
@@ -48,22 +50,47 @@ def list_articles(
                 Article.extracted_text.ilike(pattern, escape="\\"),
             )
         )
+    return query
+
+
+def list_articles(
+    session: Session,
+    *,
+    preference: str | None = None,
+    source_id: int | None = None,
+    q: str | None = None,
+) -> list[dict]:
+    query = _articles_query(preference=preference, source_id=source_id, q=q)
     pairs = session.execute(query).all()
     return [article_list_item(article, source) for article, source in pairs]
+
+
+def list_triage_articles(
+    session: Session,
+    *,
+    source_id: int | None = None,
+    q: str | None = None,
+    limit: int = TRIAGE_LIMIT_DEFAULT,
+    offset: int = 0,
+) -> list[dict]:
+    """Unrated articles with full text for a one-request triage read."""
+    if limit < 1 or limit > TRIAGE_LIMIT_MAX:
+        raise ConfigError(f"limit must be between 1 and {TRIAGE_LIMIT_MAX}.")
+    if offset < 0:
+        raise ConfigError("offset must be >= 0.")
+    query = (
+        _articles_query(preference="none", source_id=source_id, q=q)
+        .limit(limit)
+        .offset(offset)
+    )
+    pairs = session.execute(query).all()
+    return [article_detail_item(article, source) for article, source in pairs]
 
 
 def article_detail(session: Session, article_id: int) -> dict:
     article = require_article(session, article_id)
     source = session.get(Source, article.source_id) if article.source_id else None
-    detail = article_list_item(article, source)
-    detail.update(
-        {
-            "canonical_url": article.canonical_url,
-            "author": article.author,
-            "extracted_text": article.extracted_text,
-        }
-    )
-    return detail
+    return article_detail_item(article, source)
 
 
 def patch_article(session: Session, article_id: int, fields: dict) -> dict:

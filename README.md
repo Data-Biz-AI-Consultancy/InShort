@@ -32,11 +32,14 @@ python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --pr
 python -m app.cli source-patch 1 --name "Data Biz AI" --priority high
 python -m app.cli source-delete 1
 python -m app.cli articles --preference useful --source-id 1 --q documentation
+python -m app.cli triage --limit 20 --offset 0
+python -m app.cli prefer-bulk 1 2 3 useful
+python -m app.cli stats
 python -m app.cli article 42
 python -m app.cli prefer 42 useful
-python -m app.cli prefer-bulk 1 2 3 useful
 python -m app.cli article-delete 42
 ```
+
 
 
 After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`. On the pilot, set `INSHORT_BASE_URL=https://inshort.databizaitech.com`.
@@ -86,13 +89,17 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 - `POST /api/ingest/refresh/{id}` — selective non-blocking refresh → 202; missing → 404; disabled → 400
 - `POST /api/ingest/url` with `{"url": string}`
 - `GET /api/articles?preference=useful|not_useful|none&source_id=&q=` — filters AND together
+- `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` — unrated queue with full text (`extracted_text`); paginated (limit max 100)
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
 - `PATCH /api/articles/bulk` — `{ids, preference}` → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` — optional `opened`, `skipped`, `save_worthy`, `share_worthy`, `preference`
 - `DELETE /api/articles/{id}` — remove an article → 204
+- `GET /api/stats` — vault signal report: global `useful_pct` / `not_useful_pct` plus per-source `signal_ratio`
 - `GET /api/export` — `{sources, articles}` only
 
-Article list items include `id`, `title`, `source_name`, `published_at`, `capture_status`, `capture_note`, `priority`, the four triage flags, `preference`, and `preference_at`. Manual URLs have null `source_name` and `priority`.
+**Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.
+
+Article list items include `id`, `title`, `source_name`, `published_at`, `capture_status`, `capture_note`, `priority`, the four triage flags, `preference`, and `preference_at`. Triage and detail also include `canonical_url`, `author`, and `extracted_text`. Manual URLs have null `source_name` and `priority`.
 
 ```bash
 cd src/backend
