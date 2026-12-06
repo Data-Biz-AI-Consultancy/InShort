@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.2.0...v1.3.0) (2026-12-06)
+
+
+### Features
+
+* add API v0.3.0 bulk triage, filters, and selective refresh ([#13](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/13)) ([c91eba5](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/c91eba5747cd1adaf370e49c084349be22271e27))
+
 # [1.2.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.1.0...v1.2.0) (2026-12-06)
 
 
