@@ -115,4 +115,4 @@ source .venv/bin/activate
 pytest
 ```
 
-Pytest does not call Ollama or Notion. `GET /health` still needs Postgres.
+Pytest does not call Ollama or Notion. `GET /health` still needs Postgres. Pull requests and pushes to `main` run the same suite in [.github/workflows/ci.yml](.github/workflows/ci.yml).

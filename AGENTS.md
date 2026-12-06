@@ -30,4 +30,4 @@ Postgres is the official `postgres` image in [docker-compose.yml](docker-compose
 
 ## Commits
 
-If you commit, use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`. This repo does not run semantic-release yet.
+If you commit, use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`. Pull requests run backend pytest via [.github/workflows/ci.yml](.github/workflows/ci.yml). This repo does not run semantic-release yet.

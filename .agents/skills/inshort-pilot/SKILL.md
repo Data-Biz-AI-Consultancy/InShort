@@ -115,6 +115,8 @@ source .venv/bin/activate
 pytest
 ```
 
+Pull requests and pushes to `main` run the same suite in [.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (Python 3.12, no live Postgres required for these unit tests).
+
 ## Checked locally
 
 A browser pass on `http://localhost:3000` refreshed nine feeds (170 articles: 142 full, 28 partial), opened a Datapreneur article, saved a note and an editable draft, and showed `Notion token or database id is missing.` for a save with empty Notion settings. Summary generation without an Ollama key shows `Ollama API key is missing.` and does not store a summary. Clipboard copy failed inside the automated browser (`Could not copy the draft`); the draft itself was saved.
