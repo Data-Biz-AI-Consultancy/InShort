@@ -174,7 +174,7 @@ export function vaultOverview(data: unknown): VaultOverview {
     return {
       sources_total: 0,
       sources_enabled: 0,
-      channels: [],
+      source_kinds: [],
       to_review: 0,
       total_articles: 0,
       signal_count: 0,
@@ -185,8 +185,8 @@ export function vaultOverview(data: unknown): VaultOverview {
       gold_pct: 0,
     };
   }
-  const channels = Array.isArray(data.channels)
-    ? data.channels.flatMap((row) => {
+  const source_kinds = Array.isArray(data.source_kinds)
+    ? data.source_kinds.flatMap((row) => {
         if (!isRecord(row) || typeof row.id !== "string" || typeof row.label !== "string") {
           return [];
         }
@@ -194,7 +194,7 @@ export function vaultOverview(data: unknown): VaultOverview {
           {
             id: row.id,
             label: row.label,
-            status: typeof row.status === "string" ? row.status : "planned",
+            source_count: typeof row.source_count === "number" ? row.source_count : 0,
           },
         ];
       })
@@ -202,7 +202,7 @@ export function vaultOverview(data: unknown): VaultOverview {
   return {
     sources_total: typeof data.sources_total === "number" ? data.sources_total : 0,
     sources_enabled: typeof data.sources_enabled === "number" ? data.sources_enabled : 0,
-    channels,
+    source_kinds,
     to_review: typeof data.to_review === "number" ? data.to_review : 0,
     total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
     signal_count: typeof data.signal_count === "number" ? data.signal_count : 0,

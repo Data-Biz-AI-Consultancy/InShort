@@ -31,7 +31,7 @@ export function OverviewView() {
   return (
     <main>
       <h1>Overview</h1>
-      <p className="lede">High-level vault briefing — sources, channels, and review load.</p>
+      <p className="lede">High-level vault briefing — sources, publishers, and review load.</p>
 
       <p className="status">{status}</p>
 
@@ -66,20 +66,20 @@ export function OverviewView() {
           </div>
 
           <div className="surface">
-            <h2>Ingest channels</h2>
+            <h2>Source kinds</h2>
             <p className="meta" style={{ marginBottom: "1rem" }}>
-              Only RSS is live today. Planned channels stay listed so the map stays honest.
+              Publisher surfaces inferred from feed URLs. Still fetched as RSS under the hood.
             </p>
             <ul className="channel-list">
-              {overview.channels.map((channel) => (
-                <li key={channel.id} className="channel-row">
-                  <span>{channel.label}</span>
+              {overview.source_kinds.map((kind) => (
+                <li key={kind.id} className="channel-row">
+                  <span>{kind.label}</span>
                   <span
                     className={
-                      channel.status === "active" ? "channel-status active" : "channel-status"
+                      kind.source_count > 0 ? "channel-status active" : "channel-status"
                     }
                   >
-                    {channel.status}
+                    {kind.source_count}
                   </span>
                 </li>
               ))}

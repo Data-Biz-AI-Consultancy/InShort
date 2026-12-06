@@ -129,12 +129,12 @@ describe("vaultStats / vaultOverview / bulkPreferResult / exportPayload", () => 
         signal_pct: 40,
         noise_pct: 20,
         gold_pct: 16,
-        channels: [{ id: "rss", label: "RSS / Atom", status: "active" }],
+        source_kinds: [{ id: "substack", label: "Substack", source_count: 5 }],
       }),
     ).toMatchObject({
       sources_enabled: 7,
       to_review: 12,
-      channels: [{ id: "rss", status: "active" }],
+      source_kinds: [{ id: "substack", source_count: 5 }],
     });
 
     expect(bulkPreferResult({ updated: 3 })).toEqual({ updated: 3 });

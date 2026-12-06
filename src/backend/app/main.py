@@ -35,7 +35,7 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
    → `PATCH /api/articles/bulk` with preferences. Optional:
    `POST /api/articles/triage/summary` for an on-demand executive brief
    (optional body `ollama_api_key` or env `OLLAMA_API_KEY`; never stored).
-5. `GET /api/overview` — high-level briefing (sources, channels, to_review, KPIs)
+5. `GET /api/overview` — high-level briefing (sources, source_kinds, to_review, KPIs)
 6. `GET /api/stats` — per-source signal report (`quality` / `signal_ratio`)
 7. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
 8. `DELETE /api/articles/{id}` — drop an article from the queue

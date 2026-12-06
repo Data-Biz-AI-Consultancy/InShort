@@ -4,30 +4,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Article, Preference, Source
-
-# Declared ingest surfaces. Only RSS is live today; keep planned rows so the
-# Overview can show what is coming without schema changes.
-INGEST_CHANNELS: tuple[dict[str, str], ...] = (
-    {
-        "id": "rss",
-        "label": "RSS / Atom",
-        "status": "active",
-    },
-    {
-        "id": "email",
-        "label": "Email",
-        "status": "planned",
-    },
-    {
-        "id": "web",
-        "label": "Web capture",
-        "status": "planned",
-    },
-)
+from app.source_kind import kind_counts
 
 
 def vault_overview(session: Session) -> dict:
-    """Sources, channels, review backlog, and global preference KPIs."""
+    """Sources, publisher kinds, review backlog, and global preference KPIs."""
     sources_total = int(session.scalar(select(func.count()).select_from(Source)) or 0)
     sources_enabled = int(
         session.scalar(
@@ -35,6 +16,7 @@ def vault_overview(session: Session) -> dict:
         )
         or 0
     )
+    feed_urls = list(session.scalars(select(Source.feed_url)).all())
     total_articles = int(session.scalar(select(func.count()).select_from(Article)) or 0)
     to_review = int(
         session.scalar(
@@ -74,7 +56,7 @@ def vault_overview(session: Session) -> dict:
     return {
         "sources_total": sources_total,
         "sources_enabled": sources_enabled,
-        "channels": [dict(channel) for channel in INGEST_CHANNELS],
+        "source_kinds": kind_counts(feed_urls),
         "to_review": to_review,
         "total_articles": total_articles,
         "signal_count": signal_count,

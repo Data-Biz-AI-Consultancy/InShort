@@ -16,7 +16,8 @@ router = APIRouter(prefix="/api/overview", tags=["overview"])
     description=(
         "High-level briefing for agents and the Overview UI.\n\n"
         "- `sources_total` / `sources_enabled` — subscribed feeds\n"
-        "- `channels` — ingest surfaces (`active` or `planned`; RSS only today)\n"
+        "- `source_kinds` — publisher surfaces (Substack, WordPress, YouTube, …) "
+        "inferred from `feed_url`; transport is still RSS today\n"
         "- `to_review` — unrated articles (`preference` is null)\n"
         "- Global preference KPIs: counts and percents for signal / noise / gold"
     ),

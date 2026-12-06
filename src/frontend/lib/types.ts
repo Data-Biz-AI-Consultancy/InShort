@@ -80,16 +80,16 @@ export type VaultStats = {
   sources: SourceStats[];
 };
 
-export type IngestChannel = {
+export type SourceKindStat = {
   id: string;
   label: string;
-  status: "active" | "planned" | string;
+  source_count: number;
 };
 
 export type VaultOverview = {
   sources_total: number;
   sources_enabled: number;
-  channels: IngestChannel[];
+  source_kinds: SourceKindStat[];
   to_review: number;
   total_articles: number;
   signal_count: number;

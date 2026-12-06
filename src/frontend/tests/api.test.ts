@@ -107,7 +107,7 @@ describe("lib/api request helpers", () => {
           sources_enabled: 2,
           to_review: 4,
           total_articles: 5,
-          channels: [{ id: "rss", label: "RSS / Atom", status: "active" }],
+          source_kinds: [{ id: "substack", label: "Substack", source_count: 2 }],
         }),
       )
       .mockResolvedValueOnce(jsonResponse({ total_articles: 5, signal_pct: 20, noise_pct: 10, sources: [] }));

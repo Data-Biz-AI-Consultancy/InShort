@@ -101,7 +101,7 @@ On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com
 | `sources` | `name`, `feed_url` (unique), `priority` (`high` or `normal`), `enabled`, `ingest_status` (`pending`, `fetching`, `ready`, `failed`), `last_fetch_at`, `freshness_note` |
 | `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`noise` / `signal` / `gold` / null), `preference_at`, Hermes `ai_score` (0..1, nullable), `ai_scored_at` |
 
-Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `overview`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
+Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `overview`, `source_kind`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
 ## API
 
@@ -121,7 +121,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `PATCH /api/articles/bulk` `{ids, preference}` (`noise` \| `signal` \| `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` → optional triage flags, `preference`, and Hermes `ai_score` (0..1 or null)
 - `DELETE /api/articles/{id}` → 204
-- `GET /api/overview` → sources, ingest channels (`rss` active; others `planned`), `to_review`, global preference KPIs
+- `GET /api/overview` → sources, `source_kinds` (Substack / WordPress / YouTube / … inferred from `feed_url`), `to_review`, global preference KPIs
 - `GET /api/stats` → global counts/`gold_pct`; per-source `gold_count`, gold-aware `quality` (`signal_ratio` alias)
 - `GET /api/export?min_preference=&source_id=&limit=` → `{sources, articles}`; default excludes `noise`; tier filter `noise` < `signal` < `gold`
 
