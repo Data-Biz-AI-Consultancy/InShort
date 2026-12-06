@@ -42,6 +42,9 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       REQUIRE_API_TOKEN: "1"
       EXPOSE_DOCS: ${EXPOSE_DOCS:-0}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
     ports:
       # TLS profile: bind loopback only (API_HOST_BIND=127.0.0.1).
       # Emergency HTTP-only: API_HOST_BIND=0.0.0.0 and open 8010/tcp.

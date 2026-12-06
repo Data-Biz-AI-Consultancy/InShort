@@ -7,13 +7,14 @@ import {
   errorMessage,
   getTriage,
   listSources,
+  postTriageSummary,
   preferArticle,
   preferBulk,
   refreshFeeds,
 } from "@/lib/api";
 import { articleTitle, formatPublished } from "@/lib/format";
 import { sourcesBusy } from "@/lib/normalize";
-import type { ArticleDetail, Preference, Source } from "@/lib/types";
+import type { ArticleDetail, Preference, Source, TriageSummaryResult } from "@/lib/types";
 
 const POLL_MS = 2000;
 
@@ -24,6 +25,8 @@ export function TriageView() {
   const [flash, setFlash] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [summary, setSummary] = useState<TriageSummaryResult | null>(null);
+  const [summaryBusy, setSummaryBusy] = useState(false);
 
   const load = useCallback(async () => {
     const rows = await getTriage({ limit: 20, offset: 0 });
@@ -81,6 +84,26 @@ export function TriageView() {
     const id = window.setTimeout(() => setFlash(false), 800);
     return () => window.clearTimeout(id);
   }, [flash]);
+
+  async function onExecutiveSummary() {
+    setSummaryBusy(true);
+    setSummary(null);
+    setStatus("Drafting executive summary…");
+    try {
+      const result = await postTriageSummary({ limit: 20 });
+      setSummary(result);
+      setFlash(true);
+      setStatus(
+        result.article_count > 0
+          ? `Brief ready · ${result.article_count} articles · ${result.model}`
+          : result.summary,
+      );
+    } catch (error) {
+      setStatus(errorMessage(error, "Executive summary failed"));
+    } finally {
+      setSummaryBusy(false);
+    }
+  }
 
   async function onRefresh() {
     setBusy(true);
@@ -147,14 +170,44 @@ export function TriageView() {
           <h1>Triage</h1>
           <p className="lede">Rate unrated captures. Gold is scarce.</p>
         </div>
-        <button type="button" className="btn-primary" disabled={busy || refreshing} onClick={onRefresh}>
-          Refresh feeds
-        </button>
+        <div className="row" style={{ gap: "0.75rem" }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy || refreshing || summaryBusy}
+            onClick={onExecutiveSummary}
+          >
+            {summaryBusy ? "Summarizing…" : "Executive summary"}
+          </button>
+          <button type="button" className="btn-primary" disabled={busy || refreshing} onClick={onRefresh}>
+            Refresh feeds
+          </button>
+        </div>
       </div>
 
       <p className={`status${flash ? " flash" : ""}${status.toLowerCase().includes("fail") ? " error" : ""}`}>
         {status}
       </p>
+
+      {summary ? (
+        <section className="surface" style={{ marginBottom: "1.5rem", padding: "1.25rem" }}>
+          <div className="row" style={{ justifyContent: "space-between", marginBottom: "0.75rem" }}>
+            <h2 style={{ fontSize: "1.125rem", margin: 0 }}>Executive brief</h2>
+            <button
+              type="button"
+              className="btn-ghost quiet"
+              disabled={summaryBusy}
+              onClick={() => setSummary(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+          <p className="meta" style={{ marginBottom: "1rem" }}>
+            {summary.article_count} article{summary.article_count === 1 ? "" : "s"} · {summary.model}
+          </p>
+          <div className="executive-summary">{summary.summary}</div>
+        </section>
+      ) : null}
 
       {selected.size > 0 ? (
         <div className="row" style={{ marginBottom: "1.25rem" }}>

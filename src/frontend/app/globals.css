@@ -344,6 +344,15 @@ textarea:focus {
   line-height: 1.2;
 }
 
+.executive-summary {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  color: var(--white);
+  font-size: 0.95rem;
+  border-left: 2px solid var(--gold-muted);
+  padding-left: 1rem;
+}
+
 .extract {
   margin: 0;
   white-space: pre-wrap;

@@ -31,7 +31,9 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
    (or `POST /api/ingest/refresh/{source_id}` for one source → 202)
 3. Poll `GET /api/sources` until each `ingest_status` is `ready` or `failed`
 4. **Triage cycle (two calls):** `GET /api/articles/triage` (full text, paginated)
-   → `PATCH /api/articles/bulk` with preferences
+   → `PATCH /api/articles/bulk` with preferences. Optional:
+   `POST /api/articles/triage/summary` for an on-demand executive brief
+   (requires `OLLAMA_API_KEY`; not stored in the database).
 5. `GET /api/stats` — vault signal report (signal % and per-source `signal_ratio`)
 6. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
 7. `DELETE /api/articles/{id}` — drop an article from the queue

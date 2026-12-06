@@ -1,8 +1,7 @@
-"""Dormant Hermes-side scoring hook (no live LLM calls).
+"""Dormant Hermes-side scoring hook (no live LLM calls from ingest).
 
-Intended later backend: Ollama Cloud OpenAI-compatible chat API using optional
-``OLLAMA_API_KEY``, ``OLLAMA_BASE_URL``, and ``OLLAMA_MODEL`` from config.
-Ingest and refresh do not call this module.
+Ollama Cloud chat lives in :mod:`app.ollama_client` (used by
+:mod:`app.triage_summary`). Ingest and refresh do not call this module.
 """
 
 from __future__ import annotations

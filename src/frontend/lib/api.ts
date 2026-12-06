@@ -18,6 +18,7 @@ import type {
   Source,
   SourceCreate,
   SourcePatch,
+  TriageSummaryResult,
   VaultStats,
 } from "@/lib/types";
 
@@ -144,6 +145,29 @@ export async function listArticles(filters?: {
       })}`,
     ),
   );
+}
+
+export async function postTriageSummary(body?: {
+  limit?: number;
+  source_id?: number;
+  q?: string;
+}): Promise<TriageSummaryResult> {
+  const data = await request("/api/articles/triage/summary", {
+    method: "POST",
+    body: JSON.stringify(body ?? {}),
+  });
+  if (!data || typeof data !== "object" || !("summary" in data)) {
+    throw new ApiError(500, "Triage summary returned an unexpected shape");
+  }
+  const row = data as Record<string, unknown>;
+  return {
+    summary: String(row.summary ?? ""),
+    article_ids: Array.isArray(row.article_ids)
+      ? row.article_ids.map((id) => Number(id))
+      : [],
+    model: String(row.model ?? ""),
+    article_count: Number(row.article_count ?? 0),
+  };
 }
 
 export async function getTriage(filters?: {

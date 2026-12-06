@@ -54,6 +54,31 @@ describe("lib/api request helpers", () => {
     expect(ApiError).toBeTypeOf("function");
   });
 
+  it("posts triage executive summary through /bff", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        summary: "Themes: data.",
+        article_ids: [1, 2],
+        model: "gemma4:31b",
+        article_count: 2,
+      }),
+    );
+    const { postTriageSummary } = await import("@/lib/api");
+    await expect(postTriageSummary({ limit: 20 })).resolves.toMatchObject({
+      summary: "Themes: data.",
+      article_ids: [1, 2],
+      model: "gemma4:31b",
+      article_count: 2,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/bff/api/articles/triage/summary",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ limit: 20 }),
+      }),
+    );
+  });
+
   it("prefers bulk and stats endpoints", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ updated: 2 }))

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.errors import ConfigError, NotFoundError
+from app.errors import ConfigError, NotFoundError, ServiceUnavailableError, UpstreamError
 from app.models import Preference
 from app.reading import (
     TRIAGE_LIMIT_DEFAULT,
@@ -18,6 +18,11 @@ from app.reading import (
     list_articles,
     list_triage_articles,
     patch_article,
+)
+from app.triage_summary import (
+    TRIAGE_SUMMARY_LIMIT_DEFAULT,
+    TRIAGE_SUMMARY_LIMIT_MAX,
+    generate_triage_summary,
 )
 
 
@@ -69,6 +74,32 @@ class ArticlePatch(BaseModel):
             "Send `null` to clear ai_score and ai_scored_at."
         ),
         examples=[0.92],
+    )
+
+
+class TriageSummaryIn(BaseModel):
+    """Optional filters for on-demand executive summary of the unrated queue."""
+
+    limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=TRIAGE_SUMMARY_LIMIT_MAX,
+        description=(
+            f"Max articles sent to the model (default {TRIAGE_SUMMARY_LIMIT_DEFAULT}, "
+            f"max {TRIAGE_SUMMARY_LIMIT_MAX})."
+        ),
+        examples=[20],
+    )
+    source_id: int | None = Field(
+        default=None,
+        description="Filter to articles from this source id.",
+        examples=[1],
+    )
+    q: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Case-insensitive substring match on title or extracted_text.",
+        examples=["documentation"],
     )
 
 
@@ -178,6 +209,42 @@ def get_triage(
             q=q,
             limit=limit,
             offset=offset,
+        )
+    )
+
+
+@router.post(
+    "/triage/summary",
+    summary="Executive summary of unrated triage queue",
+    description=(
+        "Generate an on-demand executive brief for the current unrated queue "
+        "(`preference` is null), using Ollama Cloud. Respects the same optional "
+        "`source_id` and `q` filters as `GET /api/articles/triage`. "
+        "Sends up to `limit` articles (title + excerpt) to the model; nothing "
+        "is stored in the database.\n\n"
+        "Requires `OLLAMA_API_KEY`. Returns 503 when the key is missing."
+    ),
+    responses={
+        200: {
+            "description": "Ephemeral summary plus article ids included in the prompt.",
+        },
+        400: {"description": "Invalid limit or filters."},
+        502: {"description": "Ollama Cloud error."},
+        503: {"description": "OLLAMA_API_KEY not configured."},
+    },
+)
+def post_triage_summary(
+    payload: TriageSummaryIn | None = Body(default=None),
+    session: Session = Depends(get_session),
+) -> dict:
+    body = payload or TriageSummaryIn()
+    limit = body.limit if body.limit is not None else TRIAGE_SUMMARY_LIMIT_DEFAULT
+    return _call(
+        lambda: generate_triage_summary(
+            session,
+            source_id=body.source_id,
+            q=body.q,
+            limit=limit,
         )
     )
 
@@ -321,3 +388,7 @@ def _call(fn):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ConfigError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ServiceUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except UpstreamError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

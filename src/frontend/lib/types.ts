@@ -84,6 +84,13 @@ export type BulkPreferResult = {
   updated: number;
 };
 
+export type TriageSummaryResult = {
+  summary: string;
+  article_ids: number[];
+  model: string;
+  article_count: number;
+};
+
 export type ExportPayload = {
   sources: unknown[];
   articles: unknown[];

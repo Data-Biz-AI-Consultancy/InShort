@@ -15,7 +15,7 @@ One Postgres database named **`InShort`** is the one local tenant. Tables live i
 
 Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): triage, articles, sources, stats/export. Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN`. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
 
-Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, live Ollama/LLM scoring in ingest, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database. Optional dormant `OLLAMA_*` env + `app/ai_score.py` stub only (Hermes writes `ai_score` via PATCH).
+Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, live Ollama/LLM scoring in ingest, Notion, persisted summary rows, notes, messages, drafts, and settings rows. A later tenant is another database. On-demand triage briefs use Ollama Cloud (`OLLAMA_*`, `app/ollama_client.py`, `app/triage_summary.py`); responses are ephemeral. `app/ai_score.py` stays dormant for ingest (Hermes writes `ai_score` via PATCH).
 
 ## What is already here
 
@@ -115,6 +115,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
 - `GET /api/articles?preference=signal|gold|noise|none&source_id=&q=` — filters AND together; sorted by priority → `coalesce(ai_score, source_quality)` → `published_at` → `id`
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` → unrated articles with full text (limit max 100)
+- `POST /api/articles/triage/summary` → optional `{limit?, source_id?, q?}`; Ollama Cloud executive brief (default limit 20, max 50; requires `OLLAMA_API_KEY`)
 - `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`, `source_quality`, `rank_score`
 - `PATCH /api/articles/bulk` `{ids, preference}` (`noise` \| `signal` \| `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` → optional triage flags, `preference`, and Hermes `ai_score` (0..1 or null)

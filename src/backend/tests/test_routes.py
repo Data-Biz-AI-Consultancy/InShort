@@ -13,6 +13,7 @@ EXPECTED = {
     ("DELETE", "/api/sources/{source_id}"),
     ("GET", "/api/articles"),
     ("GET", "/api/articles/triage"),
+    ("POST", "/api/articles/triage/summary"),
     ("GET", "/api/articles/{article_id}"),
     ("PATCH", "/api/articles/bulk"),
     ("PATCH", "/api/articles/{article_id}"),

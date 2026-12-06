@@ -8,7 +8,7 @@ Agent-first newsletter ingest: Hermes agents and [src/backend/app/cli.py](src/ba
 
 The online MVP is one Hetzner **CAX11** (Ubuntu ARM64) running api + Postgres (+ Caddy, optional Next `web`) with bearer-token `/api/*` over **HTTPS**. That is not multi-user auth or a multi-tenant product API.
 
-Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, multi-user auth, Ollama/Notion tables, or the old reading-loop tables (`summaries`, `notes`, `messages`, `drafts`, `notion_saves`, `settings`) unless the product scope explicitly expands again. Hermes queue rank uses `articles.ai_score` (PATCH) plus preference-derived `source_quality` on list/triage; optional `OLLAMA_*` env and `app/ai_score.py` stay dormant (no ingest LLM calls).
+Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, multi-user auth, Ollama/Notion tables, or the old reading-loop tables (`summaries`, `notes`, `messages`, `drafts`, `notion_saves`, `settings`) unless the product scope explicitly expands again. Hermes queue rank uses `articles.ai_score` (PATCH) plus preference-derived `source_quality` on list/triage; ingest does not call LLMs. On-demand triage executive summaries use Ollama Cloud via `OLLAMA_*` and `app/triage_summary.py` (ephemeral API response only). `app/ai_score.py` remains dormant for ingest scoring.
 
 ## Optional schema-aligned UI
 
