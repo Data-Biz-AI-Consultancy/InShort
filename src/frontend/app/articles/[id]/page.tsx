@@ -1,10 +1,10 @@
-import { ArticleWorkspace } from "@/components/article-workspace";
+import { ArticleDetailView } from "@/components/article-detail-view";
 
-export default async function ArticlePage({
-  params,
-}: {
+type Props = {
   params: Promise<{ id: string }>;
-}) {
+};
+
+export default async function ArticlePage({ params }: Props) {
   const { id } = await params;
-  return <ArticleWorkspace articleId={id} />;
+  return <ArticleDetailView id={id} />;
 }

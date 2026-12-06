@@ -11,3 +11,7 @@ dist/
 *.egg-info/
 .DS_Store
 .vscode/settings.json
+src/frontend/AGENTS.md
+# Local DB clone dumps (scripts/db-clone-from-prod)
+*.dump
+tmp/

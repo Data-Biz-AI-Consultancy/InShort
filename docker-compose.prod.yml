@@ -1,9 +1,9 @@
 # Hetzner / production pilot. Postgres is not published to the host.
 # TLS default (Caddy + Let’s Encrypt):
-#   cp .env.production.example .env   # set secrets + INSHORT_DOMAIN
+#   cp .env.production.example .env   # set secrets + INSHORT_DOMAIN + UI basic auth
 #   docker compose -f docker-compose.prod.yml --profile tls up -d --build
 #
-# Emergency HTTP-only (API on 8010, no Caddy):
+# Emergency HTTP-only (API on 8010, no Caddy / no web UI via TLS):
 #   API_HOST_BIND=0.0.0.0 and omit --profile tls
 name: inshort
 
@@ -51,6 +51,19 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  web:
+    profiles: ["tls"]
+    container_name: web
+    build:
+      context: ./src/frontend
+      dockerfile: Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:8010
+      API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
+    depends_on:
+      - api
+    restart: unless-stopped
+
   caddy:
     profiles: ["tls"]
     container_name: caddy
@@ -60,12 +73,15 @@ services:
       - "443:443"
     environment:
       INSHORT_DOMAIN: ${INSHORT_DOMAIN:-}
+      UI_BASIC_USER: ${UI_BASIC_USER:?set UI_BASIC_USER in .env}
+      UI_BASIC_PASSWORD_HASH: ${UI_BASIC_PASSWORD_HASH:?set UI_BASIC_PASSWORD_HASH in .env}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
       - api
+      - web
     restart: unless-stopped
 
 volumes:

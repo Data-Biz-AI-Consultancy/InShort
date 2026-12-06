@@ -2,7 +2,7 @@
 # parent directory, not /var/lib/postgresql/data.
 # Embeddings are out of this prototype. A later migration can move this same
 # database to the pgvector image and add vector columns.
-# Compose project name is lowercase; containers are named api and postgres.
+# Compose project name is lowercase; containers are named postgres, api, and web.
 name: inshort
 
 services:
@@ -40,6 +40,24 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
     depends_on:
       - postgres
+    restart: unless-stopped
+
+  web:
+    container_name: web
+    build:
+      context: ./src/frontend
+      dockerfile: Dockerfile
+      args:
+        # Browser opens UI at :3000; docs live on the published API port (not container-internal).
+        NEXT_PUBLIC_DOCS_URL: http://localhost:8010/docs
+    ports:
+      - "3000:3000"
+    environment:
+      API_INTERNAL_URL: http://api:8010
+      API_TOKEN: ${API_TOKEN}
+      NEXT_PUBLIC_DOCS_URL: http://localhost:8010/docs
+    depends_on:
+      - api
     restart: unless-stopped
 
 volumes:

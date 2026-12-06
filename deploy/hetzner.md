@@ -2,7 +2,7 @@
 
 Target: **CAX11** (2 vCPU / 4 GB / ARM64), Ubuntu LTS ARM64, Docker Compose.
 
-**Pilot:** `https://inshort.databizaitech.com` — Caddy terminates TLS on **80/443**, the API binds **127.0.0.1:8010**, OpenAPI at `/docs` (`EXPOSE_DOCS=1`). Agents use the Bearer token from the host `.env`.
+**Pilot:** `https://inshort.databizaitech.com` — Caddy terminates TLS on **80/443**, the API binds **127.0.0.1:8010**, OpenAPI at `/docs` (`EXPOSE_DOCS=1`). Agents use the Bearer token from the host `.env` on `/api/*`. The optional Next.js UI (+ `/bff`) is served by the `web` service behind **Caddy basic auth**.
 
 ## 1. Create the server
 
@@ -37,7 +37,7 @@ git clone https://github.com/Data-Biz-AI-Consultancy/InShort.git
 cd InShort
 git checkout main
 cp .env.production.example .env
-nano .env   # POSTGRES_PASSWORD, API_TOKEN, INSHORT_DOMAIN
+nano .env   # POSTGRES_PASSWORD, API_TOKEN, INSHORT_DOMAIN, UI basic auth
 ```
 
 Set at least:
@@ -46,7 +46,17 @@ Set at least:
 API_HOST_BIND=127.0.0.1
 INSHORT_DOMAIN=inshort.databizaitech.com
 EXPOSE_DOCS=1
+UI_BASIC_USER=inshort
 ```
+
+Generate the UI password hash and put it in `.env` with `$` escaped as `$$` for Compose:
+
+```bash
+docker run --rm caddy:2.10.2 caddy hash-password --plaintext 'your-ui-password'
+# Then: UI_BASIC_PASSWORD_HASH=$$2a$$14$$…
+```
+
+Leave `ALLOWED_ORIGINS` empty — the browser talks same-origin `/bff`, which injects `API_TOKEN` server-side.
 
 ## 5. DNS then TLS
 
@@ -58,11 +68,13 @@ curl -fsS https://$INSHORT_DOMAIN/health
 curl -fsS -H "Authorization: Bearer YOUR_API_TOKEN" https://$INSHORT_DOMAIN/api/sources
 ```
 
+Open the UI at `https://$INSHORT_DOMAIN/` (browser prompts for `UI_BASIC_USER` / password). Hermes and the CLI keep using Bearer on `/api/*` without basic auth.
+
 OpenAPI: `https://$INSHORT_DOMAIN/docs` when `EXPOSE_DOCS=1`.
 
 ### HTTP-only fallback (no Caddy)
 
-Only without a domain: set `API_HOST_BIND=0.0.0.0`, clear `INSHORT_DOMAIN`, open **8010/tcp**, omit `--profile tls`, and call `http://YOUR_IP:8010`.
+Only without a domain: set `API_HOST_BIND=0.0.0.0`, clear `INSHORT_DOMAIN`, open **8010/tcp**, omit `--profile tls`, and call `http://YOUR_IP:8010`. The `web` service is under the `tls` profile only.
 
 ## 6. Agent config
 
@@ -70,6 +82,7 @@ Only without a domain: set `API_HOST_BIND=0.0.0.0`, clear `INSHORT_DOMAIN`, open
 - Header: `Authorization: Bearer <API_TOKEN>`
 - Loop: add source → refresh → poll sources → list/patch articles
 - Outbound feed/article fetches reject private/link-local/metadata targets and cap body size
+- UI/BFF is separate: basic auth for humans; do not put `API_TOKEN` in the browser
 
 ## 7. Release pipeline deploy (GitHub Actions)
 
@@ -93,4 +106,16 @@ ssh-keyscan -H YOUR_HETZNER_IP
 
 Paste the full output into `HETZNER_SSH_KNOWN_HOSTS`. Rotate it if the server host key changes.
 
-The job rsyncs the repo (never `.env`) and deploys from host `.env`: with a real `INSHORT_DOMAIN` it recreates `api` + `caddy` under `--profile tls`; otherwise it recreates `api` only (HTTP on 8010). Health check: `http://127.0.0.1:8010/health`.
+The job rsyncs the repo (never `.env`) and deploys from host `.env`: with a real `INSHORT_DOMAIN` it recreates `api` + `web` + `caddy` under `--profile tls`; otherwise it recreates `api` only (HTTP on 8010). Health check: `http://127.0.0.1:8010/health`.
+
+## 8. Clone prod DB to a developer laptop
+
+Postgres stays closed on the firewall. From a machine with SSH access and local compose postgres running, use [scripts/db-clone-from-prod](../scripts/db-clone-from-prod):
+
+```bash
+export HETZNER_HOST=YOUR_IP   # or INSHORT_SSH_HOST
+# optional: HETZNER_SSH_USER, HETZNER_DEPLOY_PATH, HETZNER_SSH_IDENTITY
+./scripts/db-clone-from-prod
+```
+
+That dumps schema `InShort` inside the remote `postgres` container and restores into local (overwrites local sources/articles). Production passwords are never copied into the repo; the remote dump uses container env from the host `.env`.

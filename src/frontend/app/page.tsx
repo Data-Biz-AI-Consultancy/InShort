@@ -1,5 +1,5 @@
-import { QueueView } from "@/components/queue-view";
+import { TriageView } from "@/components/triage-view";
 
-export default function QueuePage() {
-  return <QueueView />;
+export default function TriagePage() {
+  return <TriageView />;
 }

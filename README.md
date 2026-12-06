@@ -1,15 +1,16 @@
 # InShort
 
-Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes agents and the thin HTTP CLI are the primary clients. Next.js shells under `src/frontend` are optional and currently ahead of the minimal schema.
+Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes agents and the thin HTTP CLI are the primary clients. The optional Next.js UI under [src/frontend](src/frontend) matches the sources/articles schema (triage, sources, article detail, stats, export) and talks through a same-origin `/bff` proxy.
 
 ## Agent-first online MVP
 
 | Piece | Role |
 | --- | --- |
-| Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs compose for **api** + **postgres** (+ **caddy** for TLS) |
+| Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs compose for **api** + **postgres** (+ **web** + **caddy** under the TLS profile) |
 | Public URL | Pilot: `https://inshort.databizaitech.com` (Caddy); API on loopback `127.0.0.1:8010` |
 | Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles` only |
 | Bearer token | `Authorization: Bearer <API_TOKEN>` on every `/api/*` route; `GET /health` stays open (no error details) |
+| Optional UI | Basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`) |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
@@ -68,6 +69,31 @@ uvicorn app.main:app --reload --port 8010
 
 Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. The default `public` schema is dropped on API startup and on fresh Postgres volumes ([docker/postgres/init/00-inshort-schema.sql](docker/postgres/init/00-inshort-schema.sql)).
 
+### Clone production data into local Postgres
+
+Prod Postgres is not on a public port. [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the Hetzner pilot, dumps schema `InShort` via `docker compose exec` on the host, then restores into local compose (overwrites local data). Set `HETZNER_HOST` or `INSHORT_SSH_HOST`; optional user/path/identity match the deploy defaults in [deploy/hetzner.md](deploy/hetzner.md).
+
+```bash
+docker compose up -d postgres
+export HETZNER_HOST=your.pilot.ip
+./scripts/db-clone-from-prod   # or -y to skip the overwrite prompt
+```
+
+### Optional UI (local)
+
+[docker-compose.yml](docker-compose.yml) already builds `web` from [src/frontend](src/frontend) on port `3000` (`API_INTERNAL_URL=http://api:8010`, `API_TOKEN` from `.env`). After `docker compose up -d --build`, open `http://localhost:3000`.
+
+For host-side hot reload instead of the compose image:
+
+```bash
+cd src/frontend
+cp .env.example .env.local   # API_INTERNAL_URL=http://localhost:8010; API_TOKEN if the API requires it
+npm install
+npm run dev                  # http://localhost:3000 — browser calls /bff only
+```
+
+Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). Pilot TLS also basic-auths the UI/`/bff` with `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH`.
+
 ## Layout
 
 - [src/backend/app/models.py](src/backend/app/models.py) — schema `InShort`: `sources`, `articles`
@@ -75,8 +101,10 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 - [src/backend/app/url_safety.py](src/backend/app/url_safety.py) — SSRF checks for outbound fetches
 - [src/backend/app/cli.py](src/backend/app/cli.py) — HTTP CLI
 - [src/backend/app/feeds.py](src/backend/app/feeds.py) — verified feed seed
-- [docker-compose.yml](docker-compose.yml) — containers `api` + `postgres`
-- [AGENTS.md](AGENTS.md) — vibe-coding rules
+- [src/frontend](src/frontend) — optional Next.js triage UI + `/bff` proxy
+- [docker-compose.yml](docker-compose.yml) — local containers `postgres` + `api` + `web`
+- [docker-compose.prod.yml](docker-compose.prod.yml) — pilot: `api` + `postgres` (+ `web` + `caddy` with `--profile tls`)
+- [AGENTS.md](AGENTS.md) — vibe-coding rules (single agent source of truth)
 - [.agents/skills/inshort-pilot/SKILL.md](.agents/skills/inshort-pilot/SKILL.md) — run and extend
 
 ## API
@@ -109,6 +137,11 @@ source .venv/bin/activate
 pytest
 ```
 
-Pull requests and pushes to `main` run the same suite in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+```bash
+cd src/frontend
+npm test
+```
+
+Pull requests and pushes to `main` run backend pytest and frontend Vitest in [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 **Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone. After a real release, the same workflow deploys to the Hetzner pilot with `--profile tls` (see [deploy/hetzner.md](deploy/hetzner.md) for `HETZNER_*` secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS`).

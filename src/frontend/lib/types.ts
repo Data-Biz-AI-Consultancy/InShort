@@ -1,79 +1,82 @@
-/** JSON the UI expects from the InShort API. */
+/** JSON shapes the UI expects from the InShort sources/articles API. */
 
 export type CaptureStatus = "full" | "partial" | "failed";
 
 export type SourcePriority = "high" | "normal";
 
-export type TextOrigin = "source" | "ai" | "user";
+export type IngestStatus = "pending" | "fetching" | "ready" | "failed";
 
-export type SourceRef = {
+export type Preference = "not_useful" | "useful" | "gold";
+
+export type PreferenceFilter = Preference | "none";
+
+export type ArticleListItem = {
   id: number;
-  name: string;
-  priority: SourcePriority;
-};
-
-export type TextRecord = {
-  id?: number;
-  body: string;
-  origin?: TextOrigin;
-  created_at?: string;
-  updated_at?: string;
-};
-
-export type TriageFlags = {
+  title: string;
+  source_name: string | null;
+  published_at: string | null;
+  capture_status: CaptureStatus;
+  capture_note: string;
+  priority: SourcePriority | null;
   opened: boolean;
   skipped: boolean;
   save_worthy: boolean;
   share_worthy: boolean;
-};
-
-export type ArticleListItem = TriageFlags & {
-  id: number;
-  title: string;
-  canonical_url: string;
-  author: string | null;
-  published_at: string | null;
-  source: SourceRef | null;
-  capture_status: CaptureStatus;
-  capture_note: string;
-  summary: TextRecord | null;
+  preference: Preference | null;
+  preference_at: string | null;
 };
 
 export type ArticleDetail = ArticleListItem & {
+  canonical_url: string;
+  author: string | null;
   extracted_text: string;
-  note: TextRecord | null;
-  draft: TextRecord | null;
 };
 
-export type ChatMessage = {
+export type Source = {
   id: number;
-  body: string;
-  origin: TextOrigin;
-  created_at: string;
+  name: string;
+  feed_url: string;
+  priority: SourcePriority;
+  enabled: boolean;
+  ingest_status: IngestStatus;
+  last_fetch_at: string | null;
+  freshness_note: string;
 };
 
-export type NotionResult = {
-  status: "success" | "failed";
-  notion_url: string | null;
-  error_message: string | null;
+export type SourceCreate = {
+  name: string;
+  feed_url: string;
+  priority?: SourcePriority;
+  enabled?: boolean;
 };
 
-export type SettingsValues = {
-  ollama_base_url: string;
-  ollama_api_key: string;
-  ollama_model: string;
-  include_instructions: string;
-  skip_instructions: string;
-  notion_token: string;
-  notion_database_id: string;
+export type SourcePatch = {
+  name?: string;
+  priority?: SourcePriority;
+  enabled?: boolean;
 };
 
-export const EMPTY_SETTINGS: SettingsValues = {
-  ollama_base_url: "https://ollama.com/v1",
-  ollama_api_key: "",
-  ollama_model: "gemma4:31b",
-  include_instructions: "",
-  skip_instructions: "",
-  notion_token: "",
-  notion_database_id: "",
+export type SourceStats = {
+  source_id: number | null;
+  name: string | null;
+  total_articles: number;
+  useful_count: number;
+  not_useful_count: number;
+  signal_ratio: number;
+};
+
+export type VaultStats = {
+  total_articles: number;
+  useful_pct: number;
+  not_useful_pct: number;
+  sources: SourceStats[];
+};
+
+export type BulkPreferResult = {
+  updated: number;
+};
+
+export type ExportPayload = {
+  sources: unknown[];
+  articles: unknown[];
 };

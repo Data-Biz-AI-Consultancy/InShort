@@ -1,24 +1,28 @@
 import {
   articleDetail,
   articleList,
-  chatMessages,
-  notionResult,
-  refreshSummary,
-  settingsValues,
-  textFromResponse,
-  triagePatch,
+  bulkPreferResult,
+  errorMessage,
+  exportPayload,
+  sourceItem,
+  sourceList,
+  vaultStats,
 } from "@/lib/normalize";
 import type {
   ArticleDetail,
   ArticleListItem,
-  ChatMessage,
-  NotionResult,
-  SettingsValues,
-  TextRecord,
-  TriageFlags,
+  BulkPreferResult,
+  ExportPayload,
+  Preference,
+  PreferenceFilter,
+  Source,
+  SourceCreate,
+  SourcePatch,
+  VaultStats,
 } from "@/lib/types";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8010";
+/** Browser calls same-origin BFF; the route injects server-only API_TOKEN. */
+export const API_BASE = "/bff";
 
 export class ApiError extends Error {
   status: number;
@@ -31,9 +35,6 @@ export class ApiError extends Error {
 
 function detailMessage(data: unknown): string {
   if (!data || typeof data !== "object") return "Request failed";
-  if ("error_message" in data && typeof data.error_message === "string" && data.error_message.trim()) {
-    return data.error_message;
-  }
   const detail = "detail" in data ? data.detail : data;
   if (typeof detail === "string" && detail.trim()) return detail;
   if (Array.isArray(detail)) {
@@ -62,8 +63,11 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
       },
     });
   } catch {
-    throw new ApiError(0, `Cannot reach the API at ${API_BASE}`);
+    throw new ApiError(0, "Cannot reach the InShort BFF");
   }
+
+  if (response.status === 204) return null;
+
   const text = await response.text();
   let data: unknown = null;
   if (text) {
@@ -78,101 +82,138 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   return data;
 }
 
-export async function refreshFeeds(): Promise<string> {
-  return refreshSummary(await request("/api/ingest/refresh", { method: "POST" }));
-}
-
-export async function submitUrl(url: string): Promise<void> {
-  await request("/api/ingest/url", {
-    method: "POST",
-    body: JSON.stringify({ url }),
-  });
-}
-
-export async function listArticles(): Promise<ArticleListItem[]> {
-  return articleList(await request("/api/articles"));
-}
-
-export async function getArticle(id: string): Promise<ArticleDetail> {
-  return articleDetail(await request(`/api/articles/${id}`));
-}
-
-export async function patchArticle(
-  id: number | string,
-  patch: Partial<TriageFlags>,
-): Promise<Partial<TriageFlags>> {
-  const data = await request(`/api/articles/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(patch),
-  });
-  return triagePatch(data, patch);
-}
-
-export async function summarizeArticle(id: string): Promise<TextRecord> {
-  const data = await request(`/api/articles/${id}/summarize`, { method: "POST" });
-  return textFromResponse(data, "summary");
-}
-
-export async function saveNotes(id: string, body: string): Promise<void> {
-  await request(`/api/articles/${id}/notes`, {
-    method: "PUT",
-    body: JSON.stringify({ body }),
-  });
-}
-
-export async function listMessages(id: string): Promise<ChatMessage[]> {
-  return chatMessages(await request(`/api/articles/${id}/messages`));
-}
-
-export async function sendMessage(id: string, content: string): Promise<string | null> {
-  const data = await request(`/api/articles/${id}/messages`, {
-    method: "POST",
-    body: JSON.stringify({ content }),
-  });
-  if (data && typeof data === "object" && "error" in data && typeof data.error === "string") {
-    const message = data.error.trim();
-    return message || null;
+function queryString(params: Record<string, string | number | undefined | null>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    search.set(key, String(value));
   }
-  return null;
+  const qs = search.toString();
+  return qs ? `?${qs}` : "";
 }
 
-export async function createDraft(id: string): Promise<TextRecord> {
-  const data = await request(`/api/articles/${id}/draft`, { method: "POST" });
-  return textFromResponse(data, "draft");
+export async function listSources(): Promise<Source[]> {
+  return sourceList(await request("/api/sources"));
 }
 
-export async function saveDraft(id: string, body: string): Promise<void> {
-  await request(`/api/articles/${id}/draft`, {
-    method: "PUT",
-    body: JSON.stringify({ body }),
-  });
-}
-
-export async function saveToNotion(id: string): Promise<NotionResult> {
-  try {
-    return notionResult(await request(`/api/articles/${id}/notion`, { method: "POST" }));
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return { status: "failed", notion_url: null, error_message: error.message };
-    }
-    throw error;
-  }
-}
-
-export async function getSettings(): Promise<SettingsValues> {
-  return settingsValues(await request("/api/settings"));
-}
-
-export async function saveSettings(values: SettingsValues): Promise<SettingsValues> {
-  return settingsValues(
-    await request("/api/settings", {
-      method: "PUT",
-      body: JSON.stringify(values),
+export async function createSource(payload: SourceCreate): Promise<Source> {
+  const item = sourceItem(
+    await request("/api/sources", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
-    values,
+  );
+  if (!item) throw new ApiError(500, "Source create returned an unexpected shape");
+  return item;
+}
+
+export async function patchSource(id: number, payload: SourcePatch): Promise<Source> {
+  const item = sourceItem(
+    await request(`/api/sources/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  );
+  if (!item) throw new ApiError(500, "Source patch returned an unexpected shape");
+  return item;
+}
+
+export async function deleteSource(id: number): Promise<void> {
+  await request(`/api/sources/${id}`, { method: "DELETE" });
+}
+
+export async function refreshFeeds(): Promise<Source[]> {
+  return sourceList(await request("/api/ingest/refresh", { method: "POST" }));
+}
+
+export async function refreshSource(id: number): Promise<void> {
+  await request(`/api/ingest/refresh/${id}`, { method: "POST" });
+}
+
+export async function listArticles(filters?: {
+  preference?: PreferenceFilter;
+  source_id?: number;
+  q?: string;
+}): Promise<ArticleListItem[]> {
+  return articleList(
+    await request(
+      `/api/articles${queryString({
+        preference: filters?.preference,
+        source_id: filters?.source_id,
+        q: filters?.q,
+      })}`,
+    ),
   );
 }
 
-export async function exportJson(): Promise<unknown> {
-  return request("/api/export");
+export async function getTriage(filters?: {
+  source_id?: number;
+  q?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<ArticleDetail[]> {
+  const data = await request(
+    `/api/articles/triage${queryString({
+      source_id: filters?.source_id,
+      q: filters?.q,
+      limit: filters?.limit,
+      offset: filters?.offset,
+    })}`,
+  );
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((row) => articleDetail(row));
 }
+
+export async function getArticle(id: number | string): Promise<ArticleDetail> {
+  return articleDetail(await request(`/api/articles/${id}`));
+}
+
+export async function preferArticle(
+  id: number | string,
+  preference: Preference,
+): Promise<ArticleDetail> {
+  return articleDetail(
+    await request(`/api/articles/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ preference }),
+    }),
+  );
+}
+
+export async function preferBulk(
+  ids: number[],
+  preference: Preference,
+): Promise<BulkPreferResult> {
+  return bulkPreferResult(
+    await request("/api/articles/bulk", {
+      method: "PATCH",
+      body: JSON.stringify({ ids, preference }),
+    }),
+  );
+}
+
+export async function deleteArticle(id: number | string): Promise<void> {
+  await request(`/api/articles/${id}`, { method: "DELETE" });
+}
+
+export async function getStats(): Promise<VaultStats> {
+  return vaultStats(await request("/api/stats"));
+}
+
+export async function exportJson(filters?: {
+  min_preference?: Preference;
+  source_id?: number;
+  limit?: number;
+}): Promise<ExportPayload> {
+  return exportPayload(
+    await request(
+      `/api/export${queryString({
+        min_preference: filters?.min_preference,
+        source_id: filters?.source_id,
+        limit: filters?.limit,
+      })}`,
+    ),
+  );
+}
+
+export { errorMessage };

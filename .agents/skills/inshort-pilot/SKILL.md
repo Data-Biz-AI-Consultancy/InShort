@@ -13,16 +13,19 @@ One Postgres database named **`InShort`** is the one local tenant. Tables live i
 
 **Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Pilot base URL: `https://inshort.databizaitech.com` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. Pilot OpenAPI: `/docs` (`EXPOSE_DOCS=1`).
 
+Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): triage, articles, sources, stats/export. Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN`. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
+
 Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, Ollama, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database.
 
 ## What is already here
 
-- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` and an `api` service. Containers: `api`, `postgres` (prod also `caddy` under the `tls` profile).
+- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` plus `api` and `web`. Containers: `postgres`, `api`, `web` (prod TLS profile also adds `caddy`; keep local and prod compose files separate).
 - [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources` and `articles` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all` on startup.
 - [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health` and the agent API. Refresh is a request, not a scheduler.
 - [src/backend/app/url_safety.py](../../../src/backend/app/url_safety.py) blocks private/link-local/metadata fetch targets; [extract.py](../../../src/backend/app/extract.py) re-validates redirects and caps bodies.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Datapreneur is `high`; the others are `normal`. Data Berlin is a roundup (newsletter body only).
-- [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`.
+- [src/frontend](../../../src/frontend) — optional schema-aligned UI (triage / articles / sources / stats-export) + `/bff`; La Passione tokens in [DESIGN.md](../../../src/frontend/DESIGN.md). Agent rules live in root [AGENTS.md](../../../AGENTS.md) only.
+- [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`. Prod also needs `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` (see [.env.production.example](../../../.env.production.example)).
 
 Do not scaffold this stack again. Postgres 18 mounts `/var/lib/postgresql`, not `/var/lib/postgresql/data`. Recreate the volume after renaming the database or nuking tables (`docker compose down -v`).
 
@@ -44,6 +47,23 @@ uvicorn app.main:app --reload --port 8010
 
 - API health: `http://localhost:8010/health`
 - Credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. `public` is dropped (init script + API startup).
+
+### Clone prod → local DB
+
+Prod Postgres is not published. With local `postgres` up: `export HETZNER_HOST=…` (or `INSHORT_SSH_HOST`) then [scripts/db-clone-from-prod](../../../scripts/db-clone-from-prod) (`-y` skips the overwrite prompt). Optional `HETZNER_SSH_USER` / `HETZNER_DEPLOY_PATH` / `HETZNER_SSH_IDENTITY`. Overwrites local schema `InShort`; do not commit dumps.
+
+### Optional UI
+
+Local compose already starts `web` on `http://localhost:3000` (`API_INTERNAL_URL=http://api:8010`). For host hot reload:
+
+```bash
+cd src/frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`. Set `API_TOKEN` in `.env.local` when the API requires Bearer. Never use `NEXT_PUBLIC_` for the token. Optional UI chrome links to Swagger via `NEXT_PUBLIC_DOCS_URL` (local default `http://localhost:8010/docs`; pilot same-origin `/docs`).
 
 ### HTTP CLI
 
@@ -112,8 +132,13 @@ source .venv/bin/activate
 pytest
 ```
 
-Pull requests and pushes to `main` run [.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
+```bash
+cd src/frontend
+npm test
+```
 
-**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release then SSH/rsync-deploys to Hetzner with `--profile tls` (`HETZNER_*` Actions secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS` — see [deploy/hetzner.md](../../../deploy/hetzner.md)). Do not auto-publish on push.
+Pull requests and pushes to `main` run backend pytest and frontend Vitest in [.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
 
-When the schema or run steps change, update this skill and [README.md](../../../README.md) together. Text files end with exactly one newline.
+**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release then SSH/rsync-deploys to Hetzner with `--profile tls` and recreates `api` + `web` + `caddy` (`HETZNER_*` Actions secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS` — see [deploy/hetzner.md](../../../deploy/hetzner.md)). Do not auto-publish on push.
+
+When the schema, tooling, or run steps change, update this skill, [README.md](../../../README.md), and root [AGENTS.md](../../../AGENTS.md) together. Text files end with exactly one newline.

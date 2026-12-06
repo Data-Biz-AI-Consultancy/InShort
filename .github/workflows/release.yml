@@ -110,7 +110,7 @@ jobs:
           ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && \
             DOMAIN=\$(grep -E '^INSHORT_DOMAIN=' .env 2>/dev/null | cut -d= -f2- | tr -d '\"' | tr -d \"'\" || true); \
             if [ -n \"\${DOMAIN}\" ] && [ \"\${DOMAIN}\" != 'inshort.example.com' ]; then \
-              docker compose -f docker-compose.prod.yml --profile tls up -d --build --force-recreate api caddy; \
+              docker compose -f docker-compose.prod.yml --profile tls up -d --build --force-recreate api web caddy; \
             else \
               docker compose -f docker-compose.prod.yml up -d --build --force-recreate api; \
             fi && \

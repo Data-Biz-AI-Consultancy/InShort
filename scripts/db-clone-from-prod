@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Clone production Postgres (schema InShort: sources + articles) into local compose.
+#
+# Overwrites local data. Never commits dumps or production secrets.
+#
+# Required:
+#   HETZNER_HOST or INSHORT_SSH_HOST
+#
+# Optional:
+#   HETZNER_SSH_USER / INSHORT_SSH_USER     (default: root)
+#   HETZNER_DEPLOY_PATH / INSHORT_DEPLOY_PATH (default: /opt/InShort)
+#   HETZNER_SSH_IDENTITY / INSHORT_SSH_IDENTITY  (ssh -i path)
+#   LOCAL_POSTGRES_CONTAINER               (default: postgres)
+#   LOCAL_PGUSER / LOCAL_PGPASSWORD        (default: inshort / inshort)
+#   LOCAL_PGDATABASE                       (default: InShort)
+#   DUMP_FILE                              (keep dump; default: mktemp, deleted after)
+#   YES=1 or -y / --yes                    (skip confirmation)
+#
+# Example:
+#   export HETZNER_HOST=your.pilot.ip
+#   ./scripts/db-clone-from-prod
+#
+# Requires: ssh, docker (local compose postgres running), remote docker compose at deploy path.
+# Prod Postgres is not published; dump runs via SSH + docker compose exec on the host.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  sed -n '2,28p' "$0" | sed -E 's/^# ?//'
+  exit 0
+}
+
+YES="${YES:-0}"
+for arg in "$@"; do
+  case "$arg" in
+    -h | --help) usage ;;
+    -y | --yes) YES=1 ;;
+    *) die "unknown argument: $arg (try --help)" ;;
+  esac
+done
+
+SSH_HOST="${HETZNER_HOST:-${INSHORT_SSH_HOST:-}}"
+SSH_USER="${HETZNER_SSH_USER:-${INSHORT_SSH_USER:-root}}"
+DEPLOY_PATH="${HETZNER_DEPLOY_PATH:-${INSHORT_DEPLOY_PATH:-/opt/InShort}}"
+SSH_IDENTITY="${HETZNER_SSH_IDENTITY:-${INSHORT_SSH_IDENTITY:-}}"
+
+LOCAL_CONTAINER="${LOCAL_POSTGRES_CONTAINER:-postgres}"
+LOCAL_PGUSER="${LOCAL_PGUSER:-inshort}"
+LOCAL_PGPASSWORD="${LOCAL_PGPASSWORD:-inshort}"
+LOCAL_PGDATABASE="${LOCAL_PGDATABASE:-InShort}"
+
+[[ -n "$SSH_HOST" ]] || die "set HETZNER_HOST or INSHORT_SSH_HOST (pilot SSH host)"
+
+command -v ssh >/dev/null || die "ssh is required"
+command -v docker >/dev/null || die "docker is required"
+
+docker inspect -f '{{.State.Running}}' "$LOCAL_CONTAINER" 2>/dev/null | grep -qx true \
+  || die "local container '$LOCAL_CONTAINER' is not running (try: docker compose up -d postgres)"
+
+ssh_remote() {
+  local opts=(-o BatchMode=yes -o ConnectTimeout=15)
+  if [[ -n "$SSH_IDENTITY" ]]; then
+    opts+=(-i "$SSH_IDENTITY")
+  fi
+  ssh "${opts[@]}" "${SSH_USER}@${SSH_HOST}" "$@"
+}
+
+echo "This will OVERWRITE local database '${LOCAL_PGDATABASE}' schema \"InShort\" (sources + articles)."
+echo "Source: ${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}  →  local container ${LOCAL_CONTAINER}"
+if [[ "$YES" != "1" ]]; then
+  read -r -p "Continue? [y/N] " reply
+  case "$reply" in
+    y | Y | yes | YES) ;;
+    *) echo "aborted."; exit 1 ;;
+  esac
+fi
+
+KEEP_DUMP=0
+if [[ -n "${DUMP_FILE:-}" ]]; then
+  KEEP_DUMP=1
+  mkdir -p "$(dirname "$DUMP_FILE")"
+else
+  DUMP_FILE="$(mktemp -t inshort-prod-XXXXXX.dump)"
+fi
+cleanup() {
+  if [[ "$KEEP_DUMP" -eq 0 && -n "${DUMP_FILE:-}" && -f "$DUMP_FILE" ]]; then
+    rm -f "$DUMP_FILE"
+  fi
+}
+trap cleanup EXIT
+
+echo "Dumping prod schema \"InShort\" over SSH…"
+# Password stays on the server (.env → compose → container env). Local peer/socket auth inside the container.
+ssh_remote "cd $(printf '%q' "$DEPLOY_PATH") && \
+  docker compose -f docker-compose.prod.yml exec -T postgres \
+  sh -c 'pg_dump -U \"\$POSTGRES_USER\" -d InShort -n InShort -Fc --no-owner --no-acl'" \
+  >"$DUMP_FILE"
+
+[[ -s "$DUMP_FILE" ]] || die "empty dump (check SSH, deploy path, and that prod postgres is up)"
+
+echo "Dropping local schema \"InShort\"…"
+docker exec \
+  -e PGPASSWORD="$LOCAL_PGPASSWORD" \
+  "$LOCAL_CONTAINER" \
+  psql -U "$LOCAL_PGUSER" -d "$LOCAL_PGDATABASE" -v ON_ERROR_STOP=1 \
+  -c 'DROP SCHEMA IF EXISTS "InShort" CASCADE;'
+
+echo "Restoring into local…"
+docker exec \
+  -i \
+  -e PGPASSWORD="$LOCAL_PGPASSWORD" \
+  "$LOCAL_CONTAINER" \
+  pg_restore -U "$LOCAL_PGUSER" -d "$LOCAL_PGDATABASE" --no-owner --no-acl --single-transaction \
+  <"$DUMP_FILE"
+
+# Schema dump does not set database search_path; match compose init / app expectation.
+docker exec \
+  -e PGPASSWORD="$LOCAL_PGPASSWORD" \
+  "$LOCAL_CONTAINER" \
+  psql -U "$LOCAL_PGUSER" -d "$LOCAL_PGDATABASE" -v ON_ERROR_STOP=1 \
+  -c 'ALTER DATABASE "InShort" SET search_path TO "InShort";' \
+  -c 'ALTER SCHEMA "InShort" OWNER TO CURRENT_USER;'
+
+echo "Done. Local \"InShort\".sources / \"InShort\".articles now match production."
+if [[ "$KEEP_DUMP" -eq 1 ]]; then
+  echo "Dump kept at: $DUMP_FILE"
+fi
