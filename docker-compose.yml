@@ -2,8 +2,12 @@
 # parent directory, not /var/lib/postgresql/data.
 # Embeddings are out of this prototype. A later migration can move this same
 # database to the pgvector image and add vector columns.
+# Compose project names must be lowercase; container_name may use InShort casing.
+name: inshort
+
 services:
   postgres:
+    container_name: InShort-postgres
     image: postgres:18.6
     command:
       [
@@ -23,6 +27,7 @@ services:
       - inshort_postgres:/var/lib/postgresql
 
   api:
+    container_name: InShort
     build: .
     ports:
       - "8010:8010"
