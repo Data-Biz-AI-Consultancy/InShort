@@ -1,12 +1,12 @@
 """Source list and agent CRUD for RSS feeds."""
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Body, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.errors import ConflictError, ConfigError, NotFoundError
-from app.ingest import add_source, delete_source, list_sources
+from app.ingest import add_source, delete_source, list_sources, patch_source
 from app.models import SourcePriority
 
 router = APIRouter(prefix="/api/sources", tags=["sources"])
@@ -28,6 +28,26 @@ class SourceCreate(BaseModel):
     enabled: bool = Field(
         default=True,
         description="If false, refresh skips this source.",
+    )
+
+
+class SourcePatch(BaseModel):
+    """Partial update of source metadata. ``feed_url`` cannot be changed."""
+
+    name: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Display name.",
+        examples=["Data Biz"],
+    )
+    priority: SourcePriority | None = Field(
+        default=None,
+        description="Queue sort priority: `high` or `normal`.",
+    )
+    enabled: bool | None = Field(
+        default=None,
+        description="If false, refresh skips this source.",
+        examples=[True],
     )
 
 
@@ -61,6 +81,39 @@ def create_source(payload: SourceCreate, session: Session = Depends(get_session)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
+@router.patch(
+    "/{source_id}",
+    summary="Update source",
+    description=(
+        "Partial update of `name`, `priority`, and/or `enabled`. "
+        "`feed_url` cannot be changed. At least one field required."
+    ),
+    responses={
+        200: {"description": "Updated source."},
+        400: {"description": "Empty patch or invalid field."},
+        404: {"description": "Source not found."},
+    },
+)
+def update_source(
+    source_id: int = Path(description="Source id from GET /api/sources."),
+    payload: SourcePatch = Body(
+        openapi_examples={
+            "rename": {
+                "summary": "Rename",
+                "value": {"name": "Data Biz"},
+            },
+            "disable": {
+                "summary": "Disable",
+                "value": {"enabled": False},
+            },
+        },
+    ),
+    session: Session = Depends(get_session),
+) -> dict:
+    fields = payload.model_dump(exclude_unset=True)
+    return _call(lambda: patch_source(session, source_id, fields))
+
+
 @router.delete(
     "/{source_id}",
     status_code=204,
@@ -71,7 +124,13 @@ def remove_source(
     source_id: int = Path(description="Source id from GET /api/sources."),
     session: Session = Depends(get_session),
 ) -> None:
+    _call(lambda: delete_source(session, source_id))
+
+
+def _call(fn):
     try:
-        delete_source(session, source_id)
+        return fn()
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

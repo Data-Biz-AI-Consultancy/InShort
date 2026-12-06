@@ -90,6 +90,11 @@ def cmd_refresh(_args: argparse.Namespace) -> None:
     _emit(response.json())
 
 
+def cmd_refresh_source(args: argparse.Namespace) -> None:
+    response = _request("POST", f"/api/ingest/refresh/{args.id}")
+    _emit(response.json())
+
+
 def cmd_sources(_args: argparse.Namespace) -> None:
     response = _request("GET", "/api/sources")
     _emit(response.json())
@@ -106,16 +111,36 @@ def cmd_source_add(args: argparse.Namespace) -> None:
     _emit(response.json())
 
 
+def cmd_source_patch(args: argparse.Namespace) -> None:
+    body: dict[str, Any] = {}
+    if args.name is not None:
+        body["name"] = args.name
+    if args.priority is not None:
+        body["priority"] = args.priority
+    if args.enabled:
+        body["enabled"] = True
+    if args.disabled:
+        body["enabled"] = False
+    if not body:
+        _fail("source-patch requires --name, --priority, and/or --enabled/--disabled")
+    response = _request("PATCH", f"/api/sources/{args.id}", json_body=body)
+    _emit(response.json())
+
+
 def cmd_source_delete(args: argparse.Namespace) -> None:
     _request("DELETE", f"/api/sources/{args.id}")
     _emit({"deleted": args.id})
 
 
 def cmd_articles(args: argparse.Namespace) -> None:
-    params: dict[str, str] | None = None
+    params: dict[str, str] = {}
     if args.preference is not None:
-        params = {"preference": args.preference}
-    response = _request("GET", "/api/articles", params=params)
+        params["preference"] = args.preference
+    if args.source_id is not None:
+        params["source_id"] = str(args.source_id)
+    if args.q is not None:
+        params["q"] = args.q
+    response = _request("GET", "/api/articles", params=params or None)
     _emit(response.json())
 
 
@@ -129,6 +154,15 @@ def cmd_prefer(args: argparse.Namespace) -> None:
         "PATCH",
         f"/api/articles/{args.id}",
         json_body={"preference": args.preference},
+    )
+    _emit(response.json())
+
+
+def cmd_prefer_bulk(args: argparse.Namespace) -> None:
+    response = _request(
+        "PATCH",
+        "/api/articles/bulk",
+        json_body={"ids": args.ids, "preference": args.preference},
     )
     _emit(response.json())
 
@@ -152,6 +186,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="POST /api/ingest/refresh (non-blocking; poll sources)",
     )
 
+    refresh_source = sub.add_parser(
+        "refresh-source",
+        help="POST /api/ingest/refresh/{id} (selective; 202)",
+    )
+    refresh_source.add_argument("id", type=int, help="Source id")
+
     sub.add_parser("sources", help="GET /api/sources")
 
     source_add = sub.add_parser("source-add", help="POST /api/sources")
@@ -169,6 +209,26 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Create disabled (skipped on refresh)",
     )
 
+    source_patch = sub.add_parser("source-patch", help="PATCH /api/sources/{id}")
+    source_patch.add_argument("id", type=int, help="Source id")
+    source_patch.add_argument("--name", help="Display name")
+    source_patch.add_argument(
+        "--priority",
+        choices=("high", "normal"),
+        help="Source priority",
+    )
+    enabled = source_patch.add_mutually_exclusive_group()
+    enabled.add_argument(
+        "--enabled",
+        action="store_true",
+        help="Enable source for refresh",
+    )
+    enabled.add_argument(
+        "--disabled",
+        action="store_true",
+        help="Disable source (skipped on refresh)",
+    )
+
     source_delete = sub.add_parser("source-delete", help="DELETE /api/sources/{id}")
     source_delete.add_argument("id", type=int, help="Source id")
 
@@ -177,6 +237,15 @@ def _build_parser() -> argparse.ArgumentParser:
         "--preference",
         choices=("useful", "not_useful", "none"),
         help="Filter by agent preference",
+    )
+    articles.add_argument(
+        "--source-id",
+        type=int,
+        help="Filter by source id",
+    )
+    articles.add_argument(
+        "--q",
+        help="Substring search on title or extracted_text",
     )
 
     article = sub.add_parser("article", help="GET /api/articles/{id}")
@@ -190,11 +259,26 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Agent preference",
     )
 
+    prefer_bulk = sub.add_parser(
+        "prefer-bulk",
+        help="PATCH /api/articles/bulk preference",
+    )
+    prefer_bulk.add_argument(
+        "ids",
+        nargs="+",
+        type=int,
+        help="Article ids",
+    )
+    prefer_bulk.add_argument(
+        "preference",
+        choices=("useful", "not_useful"),
+        help="Agent preference",
+    )
+
     article_delete = sub.add_parser("article-delete", help="DELETE /api/articles/{id}")
     article_delete.add_argument("id", type=int, help="Article id")
 
     return parser
-
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -204,12 +288,15 @@ def main(argv: list[str] | None = None) -> None:
     handlers = {
         "health": cmd_health,
         "refresh": cmd_refresh,
+        "refresh-source": cmd_refresh_source,
         "sources": cmd_sources,
         "source-add": cmd_source_add,
+        "source-patch": cmd_source_patch,
         "source-delete": cmd_source_delete,
         "articles": cmd_articles,
         "article": cmd_article,
         "prefer": cmd_prefer,
+        "prefer-bulk": cmd_prefer_bulk,
         "article-delete": cmd_article_delete,
     }
     handlers[args.command](args)

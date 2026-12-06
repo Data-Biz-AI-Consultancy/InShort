@@ -1,17 +1,21 @@
 """RSS refresh and manual URL capture."""
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_session, get_session_factory
+from app.errors import ConfigError, NotFoundError
 from app.ingest import (
     ensure_seed,
     ingest_url,
     list_sources,
+    mark_source_fetching,
     mark_sources_fetching,
     refresh_sources_by_ids,
+    source_dict,
 )
+from app.models import Source
 from app.reading import article_detail
 
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
@@ -50,6 +54,37 @@ def refresh(
     source_ids = mark_sources_fetching(session)
     background_tasks.add_task(_run_refresh, source_ids)
     return {"sources": list_sources(session)}
+
+
+@router.post(
+    "/refresh/{source_id}",
+    status_code=202,
+    summary="Refresh one RSS source",
+    description=(
+        "Non-blocking selective refresh. Marks the source `fetching` and finishes "
+        "in the background. Does not re-seed. Missing source → 404; disabled → 400. "
+        "Poll `GET /api/sources` until `ready` or `failed`."
+    ),
+    responses={
+        202: {"description": "Refresh started; returns that one source."},
+        400: {"description": "Source is disabled."},
+        404: {"description": "Source not found."},
+    },
+)
+def refresh_one(
+    background_tasks: BackgroundTasks,
+    source_id: int = Path(description="Source id from GET /api/sources."),
+    session: Session = Depends(get_session),
+) -> dict:
+    try:
+        marked_id = mark_source_fetching(session, source_id)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    background_tasks.add_task(_run_refresh, [marked_id])
+    source = session.get(Source, marked_id)
+    return {"sources": [source_dict(source)]}
 
 
 @router.post(

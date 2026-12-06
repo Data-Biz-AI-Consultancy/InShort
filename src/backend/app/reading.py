@@ -1,8 +1,8 @@
-"""Article queue and triage for the agent API."""
+"""Article list and triage for the agent API."""
 
 from datetime import datetime, timezone
 
-from sqlalchemy import case, select
+from sqlalchemy import case, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.errors import ConfigError, NotFoundError
@@ -15,7 +15,17 @@ from app.models import (
 from app.serialize import article_list_item
 
 
-def list_articles(session: Session, preference: str | None = None) -> list[dict]:
+def _escape_ilike(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def list_articles(
+    session: Session,
+    *,
+    preference: str | None = None,
+    source_id: int | None = None,
+    q: str | None = None,
+) -> list[dict]:
     rank = case((Source.priority == SourcePriority.high, 0), else_=1)
     query = (
         select(Article, Source)
@@ -28,6 +38,16 @@ def list_articles(session: Session, preference: str | None = None) -> list[dict]
         query = query.where(Article.preference == Preference(preference))
     elif preference is not None:
         raise ConfigError("preference must be useful, not_useful, or none.")
+    if source_id is not None:
+        query = query.where(Article.source_id == source_id)
+    if q is not None:
+        pattern = f"%{_escape_ilike(q)}%"
+        query = query.where(
+            or_(
+                Article.title.ilike(pattern, escape="\\"),
+                Article.extracted_text.ilike(pattern, escape="\\"),
+            )
+        )
     pairs = session.execute(query).all()
     return [article_list_item(article, source) for article, source in pairs]
 
@@ -68,6 +88,25 @@ def patch_article(session: Session, article_id: int, fields: dict) -> dict:
     return article_detail(session, article.id)
 
 
+def bulk_set_preference(session: Session, ids: list[int], preference: Preference) -> int:
+    if not ids:
+        raise ConfigError("ids must not be empty.")
+    if len(ids) > 500:
+        raise ConfigError("ids must contain at most 500 items.")
+    if isinstance(preference, str):
+        if preference not in {member.value for member in Preference}:
+            raise ConfigError("preference must be useful or not_useful.")
+        preference = Preference(preference)
+    now = datetime.now(timezone.utc)
+    result = session.execute(
+        update(Article)
+        .where(Article.id.in_(ids))
+        .values(preference=preference, preference_at=now)
+    )
+    session.commit()
+    return int(result.rowcount or 0)
+
+
 def delete_article(session: Session, article_id: int) -> None:
     article = require_article(session, article_id)
     session.delete(article)
@@ -79,4 +118,3 @@ def require_article(session: Session, article_id: int) -> Article:
     if article is None:
         raise NotFoundError("Article not found.")
     return article
-

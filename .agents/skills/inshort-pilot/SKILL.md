@@ -53,12 +53,15 @@ export API_TOKEN=...
 
 python -m app.cli health
 python -m app.cli refresh
+python -m app.cli refresh-source 1
 python -m app.cli sources
 python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --priority high
+python -m app.cli source-patch 1 --name "Data Biz AI" --priority high
 python -m app.cli source-delete 1
-python -m app.cli articles --preference useful
+python -m app.cli articles --preference useful --source-id 1 --q documentation
 python -m app.cli article 1
 python -m app.cli prefer 1 useful
+python -m app.cli prefer-bulk 1 2 3 useful
 python -m app.cli article-delete 1
 ```
 
@@ -80,11 +83,14 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 
 - `GET /api/sources` → sources with `ingest_status`
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
+- `PATCH /api/sources/{id}` → optional `name`, `priority`, `enabled` (not `feed_url`)
 - `DELETE /api/sources/{id}` → 204 (article `source_id` set null)
 - `POST /api/ingest/refresh` → non-blocking; poll `GET /api/sources`. Verified seeds insert only when sources is empty so deletes stick.
+- `POST /api/ingest/refresh/{id}` → selective refresh → 202; missing → 404; disabled → 400
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
-- `GET /api/articles?preference=useful|not_useful|none`
+- `GET /api/articles?preference=useful|not_useful|none&source_id=&q=` — filters AND together
 - `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`
+- `PATCH /api/articles/bulk` `{ids, preference}` → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` → optional triage flags and `preference`
 - `DELETE /api/articles/{id}` → 204
 - `GET /api/export` → `{sources, articles}`
