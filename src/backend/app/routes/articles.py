@@ -1,4 +1,4 @@
-"""Article queue and triage."""
+"""Article list and triage."""
 
 from typing import Literal
 
@@ -9,7 +9,13 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.errors import ConfigError, NotFoundError
 from app.models import Preference
-from app.reading import article_detail, delete_article, list_articles, patch_article
+from app.reading import (
+    article_detail,
+    bulk_set_preference,
+    delete_article,
+    list_articles,
+    patch_article,
+)
 
 
 router = APIRouter(prefix="/api/articles", tags=["articles"])
@@ -53,13 +59,28 @@ class ArticlePatch(BaseModel):
     )
 
 
+class BulkPreferenceIn(BaseModel):
+    """Bulk preference update for many articles in one request."""
+
+    ids: list[int] = Field(
+        min_length=1,
+        max_length=500,
+        description="Article ids to update (missing ids are skipped).",
+        examples=[[1, 2, 3]],
+    )
+    preference: Preference = Field(
+        description="Required preference: `useful` or `not_useful` (no clear-null).",
+        examples=["useful"],
+    )
+
+
 @router.get(
     "",
     summary="List articles",
     description=(
         "Return the reading queue for agents. "
-        "Optional `preference` filter: `useful`, `not_useful`, or `none` "
-        "(only articles with no preference set). "
+        "Optional filters AND together: `preference`, `source_id`, and `q` "
+        "(case-insensitive substring on title or extracted_text). "
         "Each item includes triage flags and preference state."
     ),
 )
@@ -72,9 +93,27 @@ def get_articles(
         ),
         examples=["useful"],
     ),
+    source_id: int | None = Query(
+        default=None,
+        description="Filter to articles from this source id.",
+        examples=[1],
+    ),
+    q: str | None = Query(
+        default=None,
+        min_length=1,
+        description="Case-insensitive substring match on title or extracted_text.",
+        examples=["documentation"],
+    ),
     session: Session = Depends(get_session),
 ) -> list[dict]:
-    return _call(lambda: list_articles(session, preference=preference))
+    return _call(
+        lambda: list_articles(
+            session,
+            preference=preference,
+            source_id=source_id,
+            q=q,
+        )
+    )
 
 
 @router.get(
@@ -90,6 +129,37 @@ def get_article(
     session: Session = Depends(get_session),
 ) -> dict:
     return _call(lambda: article_detail(session, article_id))
+
+
+@router.patch(
+    "/bulk",
+    summary="Bulk-set article preference",
+    description=(
+        "Set `preference` on many articles in one UPDATE. "
+        "Missing ids are skipped; response `updated` is the matched row count. "
+        "Always sets `preference_at` to now (UTC). Cap 500 ids. "
+        "Empty `ids` is rejected."
+    ),
+    responses={
+        200: {"description": "`{\"updated\": N}` matched row count."},
+        400: {"description": "Empty ids or invalid payload."},
+    },
+)
+def patch_bulk(
+    payload: BulkPreferenceIn = Body(
+        openapi_examples={
+            "mark_useful": {
+                "summary": "Mark several useful",
+                "value": {"ids": [1, 2, 3], "preference": "useful"},
+            },
+        },
+    ),
+    session: Session = Depends(get_session),
+) -> dict:
+    updated = _call(
+        lambda: bulk_set_preference(session, payload.ids, payload.preference)
+    )
+    return {"updated": updated}
 
 
 @router.patch(

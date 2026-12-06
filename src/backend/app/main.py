@@ -27,10 +27,13 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
 ## Typical agent loop
 1. `POST /api/sources` — add an RSS feed (`feed_url`, e.g. `https://….substack.com/feed`)
 2. `POST /api/ingest/refresh` — start non-blocking fetch for all enabled sources
+   (or `POST /api/ingest/refresh/{source_id}` for one source → 202)
 3. Poll `GET /api/sources` until each `ingest_status` is `ready` or `failed`
-4. `GET /api/articles` — read the queue (`?preference=none` for unrated)
+4. `GET /api/articles` — read the queue (`?preference=none`, optional `source_id`, `q`)
 5. `PATCH /api/articles/{id}` — set **preference** / triage flags (see **articles** tag)
-6. `DELETE /api/articles/{id}` — drop an article from the queue
+   (or `PATCH /api/articles/bulk` for many ids at once)
+6. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
+7. `DELETE /api/articles/{id}` — drop an article from the queue
 
 ## Auth
 When `API_TOKEN` is set, send `Authorization: Bearer <token>` on `/api/*`.
@@ -51,7 +54,7 @@ _docs = _config.docs_enabled()
 app = FastAPI(
     title="InShort",
     description=API_DESCRIPTION,
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
     docs_url="/docs" if _docs else None,
     redoc_url="/redoc" if _docs else None,

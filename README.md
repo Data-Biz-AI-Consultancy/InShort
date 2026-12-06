@@ -26,12 +26,15 @@ export API_TOKEN=your-token
 
 python -m app.cli health
 python -m app.cli refresh
+python -m app.cli refresh-source 1
 python -m app.cli sources
 python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --priority high
+python -m app.cli source-patch 1 --name "Data Biz AI" --priority high
 python -m app.cli source-delete 1
-python -m app.cli articles --preference useful
+python -m app.cli articles --preference useful --source-id 1 --q documentation
 python -m app.cli article 42
 python -m app.cli prefer 42 useful
+python -m app.cli prefer-bulk 1 2 3 useful
 python -m app.cli article-delete 42
 ```
 
@@ -77,11 +80,14 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 
 - `GET /api/sources` — `ingest_status`: `pending` | `fetching` | `ready` | `failed`
 - `POST /api/sources` — add a feed `{name, feed_url, priority?, enabled?}` → 201; duplicate `feed_url` → 409
+- `PATCH /api/sources/{id}` — optional `name`, `priority`, `enabled` (not `feed_url`) → 200
 - `DELETE /api/sources/{id}` — remove a source (articles keep rows, `source_id` set null) → 204
 - `POST /api/ingest/refresh` — non-blocking; returns sources; poll `GET /api/sources`. Seeds only when sources is empty.
+- `POST /api/ingest/refresh/{id}` — selective non-blocking refresh → 202; missing → 404; disabled → 400
 - `POST /api/ingest/url` with `{"url": string}`
-- `GET /api/articles?preference=useful|not_useful|none`
+- `GET /api/articles?preference=useful|not_useful|none&source_id=&q=` — filters AND together
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
+- `PATCH /api/articles/bulk` — `{ids, preference}` → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` — optional `opened`, `skipped`, `save_worthy`, `share_worthy`, `preference`
 - `DELETE /api/articles/{id}` — remove an article → 204
 - `GET /api/export` — `{sources, articles}` only

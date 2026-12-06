@@ -94,6 +94,34 @@ def delete_source(session: Session, source_id: int) -> None:
     session.commit()
 
 
+def patch_source(session: Session, source_id: int, fields: dict) -> dict:
+    source = session.get(Source, source_id)
+    if source is None:
+        raise NotFoundError("Source not found.")
+    if not fields:
+        raise ConfigError("At least one field is required.")
+    if "name" in fields:
+        clean_name = (fields["name"] or "").strip()
+        if not clean_name:
+            raise ConfigError("name is required.")
+        source.name = clean_name
+    if "priority" in fields:
+        priority = fields["priority"]
+        if isinstance(priority, str):
+            try:
+                priority = SourcePriority(priority)
+            except ValueError as exc:
+                raise ConfigError("priority must be high or normal.") from exc
+        elif not isinstance(priority, SourcePriority):
+            raise ConfigError("priority must be high or normal.")
+        source.priority = priority
+    if "enabled" in fields:
+        source.enabled = bool(fields["enabled"])
+    source.updated_at = datetime.now(timezone.utc)
+    session.commit()
+    session.refresh(source)
+    return source_dict(source)
+
 
 def source_dict(source: Source) -> dict:
     return {
@@ -120,6 +148,17 @@ def mark_sources_fetching(session: Session) -> list[int]:
         source.ingest_status = IngestStatus.fetching
     session.commit()
     return [source.id for source in sources]
+
+
+def mark_source_fetching(session: Session, source_id: int) -> int:
+    source = session.get(Source, source_id)
+    if source is None:
+        raise NotFoundError("Source not found.")
+    if not source.enabled:
+        raise ConfigError("Source is disabled.")
+    source.ingest_status = IngestStatus.fetching
+    session.commit()
+    return source.id
 
 
 def refresh_sources(session: Session) -> dict:
