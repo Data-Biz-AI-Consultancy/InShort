@@ -98,9 +98,11 @@ trap cleanup EXIT
 
 echo "Dumping prod schema \"InShort\" over SSH…"
 # Password stays on the server (.env → compose → container env). Local peer/socket auth inside the container.
+# Mixed-case schema must be quoted for pg_dump (-n InShort → inshort). Quote layers:
+# local double-quoted ssh arg → remote sh -c double-quoted → inner \"InShort\".
 ssh_remote "cd $(printf '%q' "$DEPLOY_PATH") && \
   docker compose -f docker-compose.prod.yml exec -T postgres \
-  sh -c 'pg_dump -U \"\$POSTGRES_USER\" -d InShort -n InShort -Fc --no-owner --no-acl'" \
+  sh -c \"pg_dump -U \\\"\\\$POSTGRES_USER\\\" -d InShort -n \\\\\\\"InShort\\\\\\\" -Fc --no-owner --no-acl\"" \
   >"$DUMP_FILE"
 
 [[ -s "$DUMP_FILE" ]] || die "empty dump (check SSH, deploy path, and that prod postgres is up)"
