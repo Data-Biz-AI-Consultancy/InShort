@@ -24,7 +24,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function base64ToBytes(b64: string): Uint8Array {
+function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
@@ -33,24 +33,38 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-function getOrCreateWrapSecret(): Uint8Array {
+/** Copy into a concrete ArrayBuffer view for Web Crypto BufferSource typing. */
+function toBufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy;
+}
+
+function getOrCreateWrapSecret(): Uint8Array<ArrayBuffer> {
   const existing = sessionStorage.getItem(OLLAMA_WRAP_STORAGE_KEY);
   if (existing) {
     return base64ToBytes(existing);
   }
-  const secret = crypto.getRandomValues(new Uint8Array(32));
+  const secret = toBufferSource(crypto.getRandomValues(new Uint8Array(32)));
   sessionStorage.setItem(OLLAMA_WRAP_STORAGE_KEY, bytesToBase64(secret));
   return secret;
 }
 
-async function deriveAesKey(wrapSecret: Uint8Array, salt: Uint8Array): Promise<CryptoKey> {
-  const keyMaterial = await crypto.subtle.importKey("raw", wrapSecret, "PBKDF2", false, [
-    "deriveKey",
-  ]);
+async function deriveAesKey(
+  wrapSecret: Uint8Array,
+  salt: Uint8Array,
+): Promise<CryptoKey> {
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    toBufferSource(wrapSecret),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
   return crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
-      salt,
+      salt: toBufferSource(salt),
       iterations: PBKDF2_ITERATIONS,
       hash: "SHA-256",
     },
@@ -74,8 +88,8 @@ export async function saveOllamaApiKey(plaintext: string): Promise<void> {
     return;
   }
   const wrapSecret = getOrCreateWrapSecret();
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const salt = toBufferSource(crypto.getRandomValues(new Uint8Array(16)));
+  const iv = toBufferSource(crypto.getRandomValues(new Uint8Array(12)));
   const aesKey = await deriveAesKey(wrapSecret, salt);
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
@@ -104,9 +118,9 @@ export async function loadOllamaApiKey(): Promise<string | null> {
     const wrapSecret = base64ToBytes(wrapRaw);
     const aesKey = await deriveAesKey(wrapSecret, base64ToBytes(parsed.salt));
     const plainBuf = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: base64ToBytes(parsed.iv) },
+      { name: "AES-GCM", iv: toBufferSource(base64ToBytes(parsed.iv)) },
       aesKey,
-      base64ToBytes(parsed.ct),
+      toBufferSource(base64ToBytes(parsed.ct)),
     );
     sessionPlaintext = new TextDecoder().decode(plainBuf);
     return sessionPlaintext;

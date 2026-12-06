@@ -98,7 +98,10 @@ def init_db() -> None:
         # Postgres always seeds "public"; we do not use it.
         connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
     Base.metadata.create_all(bind=engine)
+    # Postgres forbids using a newly added enum label until the ADD VALUE
+    # transaction commits (UnsafeNewEnumValueUsage).
     with engine.begin() as connection:
         ensure_preference_enum(connection)
+    with engine.begin() as connection:
         migrate_preference_labels(connection)
         ensure_article_rank_columns(connection)
