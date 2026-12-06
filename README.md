@@ -126,7 +126,7 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 - `PATCH /api/articles/bulk` — `{ids, preference}` (`noise` | `signal` | `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` — optional triage flags, `preference`, and Hermes `ai_score` (0..1 or `null` to clear; sets `ai_scored_at`)
 - `DELETE /api/articles/{id}` — remove an article → 204
-- `GET /api/overview` — high-level briefing: sources, publisher `source_kinds` (Substack / WordPress / YouTube / Medium from `feed_url`), `to_review` (unrated within 14d), `stale_count` (unrated older than 14d), global preference KPIs
+- `GET /api/overview` — high-level briefing: sources, publisher `source_kinds` (Substack / WordPress / YouTube / Medium from `feed_url`), `to_review` (unrated within 14d), `stale_count` (unrated older than 14d), `processed_count` (has preference), `read_count` (`opened`), global preference KPIs
 - `GET /api/stats` — per-source signal report: `signal_count` / `noise_count` / `gold_count` and gold-aware `quality` (`signal_ratio` matches `quality`)
 - `GET /api/export?min_preference=&source_id=&limit=` — `{sources, articles}`; default excludes `noise`; `min_preference=signal` → signal+gold; `min_preference=gold` → gold only
 

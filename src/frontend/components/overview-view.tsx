@@ -53,6 +53,16 @@ export function OverviewView() {
                 <div className="meta">Unrated &gt;{overview.stale_after_days}d</div>
               </div>
               <div>
+                <div className="meta">Processed</div>
+                <strong style={{ fontSize: "1.75rem" }}>{overview.processed_count}</strong>
+                <div className="meta">{formatPct(overview.processed_pct)} rated</div>
+              </div>
+              <div>
+                <div className="meta">Read</div>
+                <strong style={{ fontSize: "1.75rem" }}>{overview.read_count}</strong>
+                <div className="meta">{formatPct(overview.read_pct)} opened</div>
+              </div>
+              <div>
                 <div className="meta">Sources</div>
                 <strong style={{ fontSize: "1.75rem" }}>
                   {overview.sources_enabled}

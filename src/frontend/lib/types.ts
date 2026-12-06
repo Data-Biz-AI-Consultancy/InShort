@@ -93,6 +93,10 @@ export type VaultOverview = {
   to_review: number;
   stale_after_days: number;
   total_articles: number;
+  processed_count: number;
+  processed_pct: number;
+  read_count: number;
+  read_pct: number;
   signal_count: number;
   noise_count: number;
   gold_count: number;

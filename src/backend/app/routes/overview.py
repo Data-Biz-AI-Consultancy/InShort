@@ -22,6 +22,9 @@ router = APIRouter(prefix="/api/overview", tags=["overview"])
         "`stale_after_days` (default 14)\n"
         "- `stale_count` / `stale_pct` — unrated articles older than that window "
         "(computed; not a preference enum value)\n"
+        "- `processed_count` / `processed_pct` — articles with a preference "
+        "(signal / noise / gold)\n"
+        "- `read_count` / `read_pct` — articles with `opened` true\n"
         "- Preference KPIs: signal / noise / gold counts and percents"
     ),
 )

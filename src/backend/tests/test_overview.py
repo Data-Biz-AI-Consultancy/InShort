@@ -15,8 +15,9 @@ def test_stale_cutoff_is_14_days():
 
 def test_vault_overview_empty():
     session = MagicMock()
-    # sources_total, sources_enabled, total, to_review, stale, signal, noise, gold
-    session.scalar.side_effect = [0, 0, 0, 0, 0, 0, 0, 0]
+    # sources_total, sources_enabled, total, to_review, stale, processed, read,
+    # signal, noise, gold
+    session.scalar.side_effect = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     session.scalars.return_value.all.return_value = []
 
     result = vault_overview(session)
@@ -25,6 +26,8 @@ def test_vault_overview_empty():
     assert result["sources_enabled"] == 0
     assert result["to_review"] == 0
     assert result["stale_count"] == 0
+    assert result["processed_count"] == 0
+    assert result["read_count"] == 0
     assert result["stale_pct"] == 0.0
     assert result["stale_after_days"] == 14
     assert result["total_articles"] == 0
@@ -37,8 +40,9 @@ def test_vault_overview_empty():
 
 def test_vault_overview_counts_and_kinds():
     session = MagicMock()
-    # sources_total, sources_enabled, total, to_review, stale, signal, noise, gold
-    session.scalar.side_effect = [8, 7, 50, 9, 3, 20, 10, 8]
+    # sources_total, sources_enabled, total, to_review, stale, processed, read,
+    # signal, noise, gold
+    session.scalar.side_effect = [8, 7, 50, 9, 3, 38, 22, 20, 10, 8]
     session.scalars.return_value.all.return_value = [
         "https://a.substack.com/feed",
         "https://www.youtube.com/feeds/videos.xml?channel_id=1",
@@ -52,6 +56,10 @@ def test_vault_overview_counts_and_kinds():
     assert result["to_review"] == 9
     assert result["stale_count"] == 3
     assert result["stale_pct"] == 6.0
+    assert result["processed_count"] == 38
+    assert result["processed_pct"] == 76.0
+    assert result["read_count"] == 22
+    assert result["read_pct"] == 44.0
     assert result["total_articles"] == 50
     assert result["signal_count"] == 20
     assert result["noise_count"] == 10

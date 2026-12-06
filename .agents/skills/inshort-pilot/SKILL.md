@@ -121,7 +121,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `PATCH /api/articles/bulk` `{ids, preference}` (`noise` \| `signal` \| `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` → optional triage flags, `preference`, and Hermes `ai_score` (0..1 or null)
 - `DELETE /api/articles/{id}` → 204
-- `GET /api/overview` → sources, `source_kinds` (Substack / WordPress / YouTube / Medium from `feed_url`), `to_review` (unrated within 14d), `stale_count`/`stale_pct` (unrated older than 14d; computed, not a preference enum), global preference KPIs
+- `GET /api/overview` → sources, `source_kinds` (Substack / WordPress / YouTube / Medium from `feed_url`), `to_review` (unrated within 14d), `stale_count`/`stale_pct` (unrated older than 14d; computed, not a preference enum), `processed_count`/`processed_pct` (preference set), `read_count`/`read_pct` (`opened`), global preference KPIs
 - `GET /api/stats` → global counts/`gold_pct`; per-source `gold_count`, gold-aware `quality` (`signal_ratio` alias)
 - `GET /api/export?min_preference=&source_id=&limit=` → `{sources, articles}`; default excludes `noise`; tier filter `noise` < `signal` < `gold`
 

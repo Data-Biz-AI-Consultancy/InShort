@@ -53,6 +53,20 @@ def vault_overview(session: Session, *, now: datetime | None = None) -> dict:
         )
         or 0
     )
+    processed_count = int(
+        session.scalar(
+            select(func.count())
+            .select_from(Article)
+            .where(Article.preference.isnot(None))
+        )
+        or 0
+    )
+    read_count = int(
+        session.scalar(
+            select(func.count()).select_from(Article).where(Article.opened.is_(True))
+        )
+        or 0
+    )
     signal_count = int(
         session.scalar(
             select(func.count())
@@ -81,6 +95,10 @@ def vault_overview(session: Session, *, now: datetime | None = None) -> dict:
     noise_pct = round((noise_count / total_articles) * 100, 2) if total_articles else 0.0
     gold_pct = round((gold_count / total_articles) * 100, 2) if total_articles else 0.0
     stale_pct = round((stale_count / total_articles) * 100, 2) if total_articles else 0.0
+    processed_pct = (
+        round((processed_count / total_articles) * 100, 2) if total_articles else 0.0
+    )
+    read_pct = round((read_count / total_articles) * 100, 2) if total_articles else 0.0
     return {
         "sources_total": sources_total,
         "sources_enabled": sources_enabled,
@@ -88,6 +106,10 @@ def vault_overview(session: Session, *, now: datetime | None = None) -> dict:
         "to_review": to_review,
         "stale_after_days": STALE_AFTER_DAYS,
         "total_articles": total_articles,
+        "processed_count": processed_count,
+        "processed_pct": processed_pct,
+        "read_count": read_count,
+        "read_pct": read_pct,
         "signal_count": signal_count,
         "noise_count": noise_count,
         "gold_count": gold_count,
