@@ -1,3 +1,11 @@
+## [1.5.1](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.5.0...v1.5.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* preflight UI basic auth before TLS Release deploy ([#18](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/18)) ([6e533d3](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/6e533d3f168c643b41e997880e01e5d65c46e9e8))
+* sync article_preference enum after upgrades and prod clones ([#17](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/17)) ([2da107c](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/2da107c4d569983cf22b6a4a8d991ad7e8b0f1e8))
+
 # [1.5.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.4.0...v1.5.0) (2026-12-06)
 
 
