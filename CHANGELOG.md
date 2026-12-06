@@ -1,3 +1,16 @@
+# [1.1.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.0.0...v1.1.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* deploy TLS only when domain is set and document pilot URL ([#10](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/10)) ([6d5ae9f](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/6d5ae9fb8889a37c588553b8c65ef0611106f245))
+
+
+### Features
+
+* deploy Hetzner pilot from the manual Release workflow ([#8](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/8)) ([70ca11b](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/70ca11bebcf01b564f4de861d805a2e6f7abe87f))
+* harden pilot security and default to HTTPS ([#9](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/9)) ([69fe9cd](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/69fe9cd1056b89a7438cee9ce71b749435b9a6e9))
+
 # 1.0.0 (2026-12-06)
 
 
