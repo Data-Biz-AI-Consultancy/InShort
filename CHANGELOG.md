@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.3.0...v1.4.0) (2026-12-06)
+
+
+### Features
+
+* add triage feed and vault stats for API v0.4.0 ([#14](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/14)) ([fdd3176](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/fdd31766eb20102a7d51aee98e90a3a8763af78f))
+
 # [1.3.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.2.0...v1.3.0) (2026-12-06)
 
 
