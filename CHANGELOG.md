@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.5.1...v1.6.0) (2026-12-06)
+
+
+### Features
+
+* Hermes queue rank, triage summary, and Overview home ([#19](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/19)) ([b600c07](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/b600c07a961f9d429beac04b8353f0d3f802c85e)), closes [hi#level](https://github.com/hi/issues/level)
+
 ## [1.5.1](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.5.0...v1.5.1) (2026-12-06)
 
 
