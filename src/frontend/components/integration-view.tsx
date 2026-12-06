@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import {
   createApiKey,
+  deleteApiKey,
   errorMessage,
   listApiKeys,
   revokeApiKey,
@@ -155,6 +156,21 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
     }
   }
 
+  async function onDelete(id: number) {
+    if (!window.confirm("Permanently delete this API key? This cannot be undone.")) return;
+    setKeysBusy(true);
+    try {
+      await deleteApiKey(id);
+      await loadKeys();
+      setFlash(true);
+      setStatus("API key deleted");
+    } catch (error) {
+      setStatus(errorMessage(error, "Could not delete API key"));
+    } finally {
+      setKeysBusy(false);
+    }
+  }
+
   async function onRotate(id: number) {
     if (
       !window.confirm(
@@ -248,8 +264,10 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
       <section className="surface stack" style={{ marginBottom: "2rem" }}>
         <h2>Agent API keys</h2>
         <p className="meta">
-          Mint a Bearer token for Hermes or the CLI. The full token is shown once; only a prefix is
-          stored for reference. Rotate to reissue the same labeled key, or revoke anytime.
+          Mint a Bearer token for Hermes or the CLI. Only one agent key is active at a time —
+          generating a new one replaces the previous active key. The full token is shown once; only a
+          prefix is stored for reference. Rotate reissues the secret; revoke disables; delete removes
+          the row.
         </p>
 
         <form className="stack" onSubmit={(event) => void onGenerateKey(event)}>
@@ -328,11 +346,19 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
                       </button>
                       <button
                         type="button"
-                        className="btn-danger"
+                        className="btn-ghost"
                         disabled={keysBusy}
                         onClick={() => void onRevoke(key.id)}
                       >
                         Revoke
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        disabled={keysBusy}
+                        onClick={() => void onDelete(key.id)}
+                      >
+                        Delete
                       </button>
                     </div>
                   </td>
@@ -347,7 +373,18 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
                     </div>
                   </td>
                   <td className="meta">{formatPublished(key.created_at || null)}</td>
-                  <td className="meta">—</td>
+                  <td>
+                    <div className="table-actions">
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        disabled={keysBusy}
+                        onClick={() => void onDelete(key.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>

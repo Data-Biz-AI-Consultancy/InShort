@@ -113,9 +113,11 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 **Auth:** `Authorization: Bearer <token>` on `/api/*` when auth is required — env `API_TOKEN` (BFF/CLI bootstrap) and non-revoked UI-minted keys (hashed in `api_keys`). `GET /health` is open.
 
 - `GET /api/api-keys` — list keys: `id`, `name`, `prefix`, `created_at`, `revoked_at` (never plaintext)
-- `POST /api/api-keys` — optional `{name?}` → create; response includes full `token` **once**
+- `POST /api/api-keys` — optional `{name?}` → create (deletes any prior active key — single active); full `token` **once**
 - `POST /api/api-keys/{id}/rotate` — reissue secret for an active key (same `id`/`name`); previous token stops matching; full `token` **once**
-- `DELETE /api/api-keys/{id}` — soft-revoke (`revoked_at`); revoked hashes stop matching
+- `POST /api/api-keys/{id}/revoke` — soft-revoke (`revoked_at`); revoked hashes stop matching
+- `DELETE /api/api-keys/{id}` — permanently delete the row (active or revoked)
+- Auth on `/api/*` when env `API_TOKEN` is set or an active minted key exists (Bearer must match env token or that key)
 - `GET /api/sources` — `ingest_status`: `pending` | `fetching` | `ready` | `failed`
 - `POST /api/sources` — add a feed `{name, feed_url, priority?, enabled?}` → 201; duplicate `feed_url` → 409
 - `PATCH /api/sources/{id}` — optional `name`, `priority`, `enabled` (not `feed_url`) → 200

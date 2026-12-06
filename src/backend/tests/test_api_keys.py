@@ -9,9 +9,11 @@ import pytest
 from app.api_keys import (
     PREFIX_LEN,
     create_api_key,
+    has_active_api_keys,
     hash_api_token,
     list_api_keys,
     minted_key_matches,
+    delete_api_key,
     revoke_api_key,
     rotate_api_key,
 )
@@ -27,6 +29,7 @@ def test_hash_api_token_is_sha256_hex():
 
 def test_create_api_key_stores_hash_returns_plaintext_once():
     session = MagicMock()
+    session.scalars.return_value.all.return_value = []
 
     def refresh(obj):
         obj.id = 3
@@ -50,6 +53,7 @@ def test_create_api_key_stores_hash_returns_plaintext_once():
 
 def test_create_api_key_defaults_name_agent():
     session = MagicMock()
+    session.scalars.return_value.all.return_value = []
 
     def refresh(obj):
         obj.id = 1
@@ -61,6 +65,29 @@ def test_create_api_key_defaults_name_agent():
     assert out["name"] == "agent"
     row = session.add.call_args.args[0]
     assert row.name == "agent"
+
+
+def test_create_api_key_deletes_prior_active_keys():
+    session = MagicMock()
+    prior = SimpleNamespace(id=1, revoked_at=None)
+    session.scalars.return_value.all.return_value = [prior]
+
+    def refresh(obj):
+        obj.id = 2
+        obj.created_at = datetime(2026, 3, 6, tzinfo=timezone.utc)
+        obj.revoked_at = None
+
+    session.refresh.side_effect = refresh
+    create_api_key(session, name="next")
+    session.delete.assert_called_once_with(prior)
+
+
+def test_has_active_api_keys():
+    session = MagicMock()
+    session.scalar.return_value = 1
+    assert has_active_api_keys(session) is True
+    session.scalar.return_value = None
+    assert has_active_api_keys(session) is False
 
 
 def test_list_api_keys_never_includes_token():
@@ -112,6 +139,22 @@ def test_revoke_api_key_missing():
     session.get.return_value = None
     with pytest.raises(NotFoundError, match="not found"):
         revoke_api_key(session, 99)
+
+
+def test_delete_api_key_removes_row():
+    session = MagicMock()
+    row = SimpleNamespace(id=2)
+    session.get.return_value = row
+    delete_api_key(session, 2)
+    session.delete.assert_called_once_with(row)
+    session.commit.assert_called_once()
+
+
+def test_delete_api_key_missing():
+    session = MagicMock()
+    session.get.return_value = None
+    with pytest.raises(NotFoundError, match="not found"):
+        delete_api_key(session, 99)
 
 
 def test_rotate_api_key_replaces_secret_keeps_id_name():

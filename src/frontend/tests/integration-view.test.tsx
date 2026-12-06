@@ -7,12 +7,14 @@ const listApiKeys = vi.fn();
 const createApiKey = vi.fn();
 const revokeApiKey = vi.fn();
 const rotateApiKey = vi.fn();
+const deleteApiKey = vi.fn();
 
 vi.mock("@/lib/api", () => ({
   listApiKeys: (...args: unknown[]) => listApiKeys(...args),
   createApiKey: (...args: unknown[]) => createApiKey(...args),
   revokeApiKey: (...args: unknown[]) => revokeApiKey(...args),
   rotateApiKey: (...args: unknown[]) => rotateApiKey(...args),
+  deleteApiKey: (...args: unknown[]) => deleteApiKey(...args),
   testOllamaApiKey: vi.fn(),
   errorMessage: (error: unknown, fallback: string) =>
     error instanceof Error && error.message ? error.message : fallback,
@@ -34,6 +36,7 @@ beforeEach(() => {
   createApiKey.mockReset();
   revokeApiKey.mockReset();
   rotateApiKey.mockReset();
+  deleteApiKey.mockReset();
   listApiKeys.mockResolvedValue([]);
   vi.spyOn(window, "confirm").mockReturnValue(true);
 });
