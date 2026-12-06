@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.errors import ConfigError, NotFoundError
 from app.models import Preference
-from app.reading import article_detail, list_articles, patch_article
+from app.reading import article_detail, delete_article, list_articles, patch_article
+
 
 router = APIRouter(prefix="/api/articles", tags=["articles"])
 
@@ -148,7 +149,21 @@ def patch_flags(
     return _call(lambda: patch_article(session, article_id, fields))
 
 
+@router.delete(
+    "/{article_id}",
+    status_code=204,
+    summary="Delete article",
+    description="Permanently removes the article row. Missing ids return 404.",
+)
+def remove_article(
+    article_id: int = Path(description="Article id from GET /api/articles."),
+    session: Session = Depends(get_session),
+) -> None:
+    _call(lambda: delete_article(session, article_id))
+
+
 def _call(fn):
+
     try:
         return fn()
     except NotFoundError as exc:

@@ -59,7 +59,9 @@ python -m app.cli source-delete 1
 python -m app.cli articles --preference useful
 python -m app.cli article 1
 python -m app.cli prefer 1 useful
+python -m app.cli article-delete 1
 ```
+
 
 On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com`.
 
@@ -84,6 +86,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `GET /api/articles?preference=useful|not_useful|none`
 - `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`
 - `PATCH /api/articles/{id}` → optional triage flags and `preference`
+- `DELETE /api/articles/{id}` → 204
 - `GET /api/export` → `{sources, articles}`
 
 Missing articles are HTTP 404 `{"detail": "Article not found."}`.

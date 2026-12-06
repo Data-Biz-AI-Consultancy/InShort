@@ -32,7 +32,9 @@ python -m app.cli source-delete 1
 python -m app.cli articles --preference useful
 python -m app.cli article 42
 python -m app.cli prefer 42 useful
+python -m app.cli article-delete 42
 ```
+
 
 After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`. On the pilot, set `INSHORT_BASE_URL=https://inshort.databizaitech.com`.
 
@@ -81,6 +83,7 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 - `GET /api/articles?preference=useful|not_useful|none`
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
 - `PATCH /api/articles/{id}` — optional `opened`, `skipped`, `save_worthy`, `share_worthy`, `preference`
+- `DELETE /api/articles/{id}` — remove an article → 204
 - `GET /api/export` — `{sources, articles}` only
 
 Article list items include `id`, `title`, `source_name`, `published_at`, `capture_status`, `capture_note`, `priority`, the four triage flags, `preference`, and `preference_at`. Manual URLs have null `source_name` and `priority`.

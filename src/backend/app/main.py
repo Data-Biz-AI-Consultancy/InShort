@@ -30,6 +30,7 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
 3. Poll `GET /api/sources` until each `ingest_status` is `ready` or `failed`
 4. `GET /api/articles` — read the queue (`?preference=none` for unrated)
 5. `PATCH /api/articles/{id}` — set **preference** / triage flags (see **articles** tag)
+6. `DELETE /api/articles/{id}` — drop an article from the queue
 
 ## Auth
 When `API_TOKEN` is set, send `Authorization: Bearer <token>` on `/api/*`.

@@ -133,6 +133,11 @@ def cmd_prefer(args: argparse.Namespace) -> None:
     _emit(response.json())
 
 
+def cmd_article_delete(args: argparse.Namespace) -> None:
+    _request("DELETE", f"/api/articles/{args.id}")
+    _emit({"deleted": args.id})
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inshort",
@@ -185,7 +190,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Agent preference",
     )
 
+    article_delete = sub.add_parser("article-delete", help="DELETE /api/articles/{id}")
+    article_delete.add_argument("id", type=int, help="Article id")
+
     return parser
+
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -201,6 +210,7 @@ def main(argv: list[str] | None = None) -> None:
         "articles": cmd_articles,
         "article": cmd_article,
         "prefer": cmd_prefer,
+        "article-delete": cmd_article_delete,
     }
     handlers[args.command](args)
 
