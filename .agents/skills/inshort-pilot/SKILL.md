@@ -53,6 +53,8 @@ export API_TOKEN=...
 python -m app.cli health
 python -m app.cli refresh
 python -m app.cli sources
+python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --priority high
+python -m app.cli source-delete 1
 python -m app.cli articles --preference useful
 python -m app.cli article 1
 python -m app.cli prefer 1 useful
@@ -72,7 +74,9 @@ Modules stay under about 400 lines: `ingest`, `extract`, `feed_parse`, `reading`
 **Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*`. `GET /health` is open.
 
 - `GET /api/sources` → sources with `ingest_status`
-- `POST /api/ingest/refresh` → non-blocking; poll `GET /api/sources`
+- `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
+- `DELETE /api/sources/{id}` → 204 (article `source_id` set null)
+- `POST /api/ingest/refresh` → non-blocking; poll `GET /api/sources`. Verified seeds insert only when sources is empty so deletes stick.
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
 - `GET /api/articles?preference=useful|not_useful|none`
 - `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`

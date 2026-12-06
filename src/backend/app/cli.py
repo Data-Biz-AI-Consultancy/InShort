@@ -95,6 +95,22 @@ def cmd_sources(_args: argparse.Namespace) -> None:
     _emit(response.json())
 
 
+def cmd_source_add(args: argparse.Namespace) -> None:
+    body = {
+        "name": args.name,
+        "feed_url": args.feed_url,
+        "priority": args.priority,
+        "enabled": not args.disabled,
+    }
+    response = _request("POST", "/api/sources", json_body=body)
+    _emit(response.json())
+
+
+def cmd_source_delete(args: argparse.Namespace) -> None:
+    _request("DELETE", f"/api/sources/{args.id}")
+    _emit({"deleted": args.id})
+
+
 def cmd_articles(args: argparse.Namespace) -> None:
     params: dict[str, str] | None = None
     if args.preference is not None:
@@ -133,6 +149,24 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("sources", help="GET /api/sources")
 
+    source_add = sub.add_parser("source-add", help="POST /api/sources")
+    source_add.add_argument("name", help="Display name")
+    source_add.add_argument("feed_url", help="RSS/Atom feed URL")
+    source_add.add_argument(
+        "--priority",
+        choices=("high", "normal"),
+        default="normal",
+        help="Source priority (default normal)",
+    )
+    source_add.add_argument(
+        "--disabled",
+        action="store_true",
+        help="Create disabled (skipped on refresh)",
+    )
+
+    source_delete = sub.add_parser("source-delete", help="DELETE /api/sources/{id}")
+    source_delete.add_argument("id", type=int, help="Source id")
+
     articles = sub.add_parser("articles", help="GET /api/articles")
     articles.add_argument(
         "--preference",
@@ -162,6 +196,8 @@ def main(argv: list[str] | None = None) -> None:
         "health": cmd_health,
         "refresh": cmd_refresh,
         "sources": cmd_sources,
+        "source-add": cmd_source_add,
+        "source-delete": cmd_source_delete,
         "articles": cmd_articles,
         "article": cmd_article,
         "prefer": cmd_prefer,

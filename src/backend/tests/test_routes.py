@@ -7,6 +7,8 @@ EXPECTED = {
     ("POST", "/api/ingest/refresh"),
     ("POST", "/api/ingest/url"),
     ("GET", "/api/sources"),
+    ("POST", "/api/sources"),
+    ("DELETE", "/api/sources/{source_id}"),
     ("GET", "/api/articles"),
     ("GET", "/api/articles/{article_id}"),
     ("PATCH", "/api/articles/{article_id}"),
@@ -21,7 +23,7 @@ def _routes(routes) -> set[tuple[str, str]]:
         path = getattr(route, "path", None)
         if path:
             for method in methods:
-                if method in {"GET", "POST", "PUT", "PATCH"}:
+                if method in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
                     found.add((method, path))
         original = getattr(route, "original_router", None)
         if original is not None:

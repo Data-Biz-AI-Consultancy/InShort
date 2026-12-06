@@ -7,3 +7,7 @@ class NotFoundError(Exception):
 
 class ConfigError(Exception):
     pass
+
+
+class ConflictError(Exception):
+    pass

@@ -22,6 +22,8 @@ export API_TOKEN=your-token
 python -m app.cli health
 python -m app.cli refresh
 python -m app.cli sources
+python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --priority high
+python -m app.cli source-delete 1
 python -m app.cli articles --preference useful
 python -m app.cli article 42
 python -m app.cli prefer 42 useful
@@ -66,7 +68,9 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 **Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*` when set. `GET /health` is open.
 
 - `GET /api/sources` — `ingest_status`: `pending` | `fetching` | `ready` | `failed`
-- `POST /api/ingest/refresh` — non-blocking; returns sources; poll `GET /api/sources`
+- `POST /api/sources` — add a feed `{name, feed_url, priority?, enabled?}` → 201; duplicate `feed_url` → 409
+- `DELETE /api/sources/{id}` — remove a source (articles keep rows, `source_id` set null) → 204
+- `POST /api/ingest/refresh` — non-blocking; returns sources; poll `GET /api/sources`. Seeds only when sources is empty.
 - `POST /api/ingest/url` with `{"url": string}`
 - `GET /api/articles?preference=useful|not_useful|none`
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
