@@ -92,7 +92,7 @@ npm install
 npm run dev                  # http://localhost:3000 — browser calls /bff only
 ```
 
-Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). Pilot TLS also basic-auths the UI/`/bff` with `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH`.
+Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). Pilot TLS **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host (Caddy basic-auths UI/`/bff`; generate with `caddy hash-password`, escape `$` as `$$` — see [.env.production.example](.env.production.example)).
 
 ## Layout
 
@@ -144,4 +144,4 @@ npm test
 
 Pull requests and pushes to `main` run backend pytest and frontend Vitest in [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
-**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone. After a real release, the same workflow deploys to the Hetzner pilot with `--profile tls` (see [deploy/hetzner.md](deploy/hetzner.md) for `HETZNER_*` secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS`).
+**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone. After a real release, the same workflow deploys to the Hetzner pilot with `--profile tls` when `INSHORT_DOMAIN` is set (host `.env` must include `UI_BASIC_*`; see [deploy/hetzner.md](deploy/hetzner.md) for `HETZNER_*` secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS`).

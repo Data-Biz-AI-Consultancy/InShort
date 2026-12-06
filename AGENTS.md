@@ -20,7 +20,7 @@ Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substa
 - Design tokens: La Passione in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (void / gold / obsidian)
 - Local compose: [docker-compose.yml](docker-compose.yml) runs containers `postgres`, `api`, and `web` (`web` builds from `src/frontend`, publishes `3000`, `API_INTERNAL_URL=http://api:8010`, `NEXT_PUBLIC_DOCS_URL=http://localhost:8010/docs`)
 - Host DX alternative: `cd src/frontend && npm run dev` with [src/frontend/.env.example](src/frontend/.env.example) → `.env.local`
-- Pilot TLS profile ([docker-compose.prod.yml](docker-compose.prod.yml) `--profile tls`): `web` + Caddy; Caddy basic-auths `/` + `/bff` via `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` while agents keep Bearer on `/api/*` (see [.env.production.example](.env.production.example))
+- Pilot TLS profile ([docker-compose.prod.yml](docker-compose.prod.yml) `--profile tls`): `web` + Caddy; host `.env` **must** set `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` (caddy `hash-password`; escape `$` as `$$`) before TLS up or Release deploy — Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*` (see [.env.production.example](.env.production.example))
 
 ### Next.js agent rules
 
@@ -34,7 +34,7 @@ Postgres is the official `postgres` image in [docker-compose.yml](docker-compose
 
 ## Secrets
 
-`.env` is local only and must not be committed. [.env.example](.env.example) has `DATABASE_URL`, `API_TOKEN`, and `ALLOWED_ORIGINS`. The compose password is a local development password that matches that example. The online pilot’s `API_TOKEN` is server env only. Never hardcode API keys, tokens, or production credentials in code or docs. Deploy Actions secrets (`HETZNER_*`, including pinned `HETZNER_SSH_KNOWN_HOSTS`) stay in GitHub — never commit them.
+`.env` is local only and must not be committed. [.env.example](.env.example) has `DATABASE_URL`, `API_TOKEN`, and `ALLOWED_ORIGINS`. The compose password is a local development password that matches that example. The online pilot’s `API_TOKEN` is server env only. Pilot TLS also requires `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host (documented in [.env.production.example](.env.production.example)); Release preflights them when `INSHORT_DOMAIN` is set. Never hardcode API keys, tokens, or production credentials in code or docs. Deploy Actions secrets (`HETZNER_*`, including pinned `HETZNER_SSH_KNOWN_HOSTS`) stay in GitHub — never commit them.
 
 ## Clone prod DB → local
 
@@ -77,4 +77,4 @@ Pull requests and pushes to `main` run both suites in [.github/workflows/ci.yml]
 
 If you commit, use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
 
-Releases use [semantic-release](https://semantic-release.gitbook.io/) from [.releaserc.json](.releaserc.json). They are **manual only**: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run). A successful non–dry-run release then rsyncs `main` to the Hetzner pilot and recreates `api` + `web` + `caddy` with `--profile tls` when `INSHORT_DOMAIN` is set on the host (skip with `skip_deploy`). Do not add push/tag automations that publish without an explicit click. Deploy secrets stay in GitHub Actions (`HETZNER_*`); never commit them.
+Releases use [semantic-release](https://semantic-release.gitbook.io/) from [.releaserc.json](.releaserc.json). They are **manual only**: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run). A successful non–dry-run release then rsyncs `main` to the Hetzner pilot and recreates `api` + `web` + `caddy` with `--profile tls` when `INSHORT_DOMAIN` is set on the host (requires `UI_BASIC_*` in host `.env`; skip with `skip_deploy`). Do not add push/tag automations that publish without an explicit click. Deploy secrets stay in GitHub Actions (`HETZNER_*`); never commit them.

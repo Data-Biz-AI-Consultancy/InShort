@@ -25,7 +25,7 @@ Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, em
 - [src/backend/app/url_safety.py](../../../src/backend/app/url_safety.py) blocks private/link-local/metadata fetch targets; [extract.py](../../../src/backend/app/extract.py) re-validates redirects and caps bodies.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Datapreneur is `high`; the others are `normal`. Data Berlin is a roundup (newsletter body only).
 - [src/frontend](../../../src/frontend) — optional schema-aligned UI (triage / articles / sources / stats-export) + `/bff`; La Passione tokens in [DESIGN.md](../../../src/frontend/DESIGN.md). Agent rules live in root [AGENTS.md](../../../AGENTS.md) only.
-- [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`. Prod also needs `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` (see [.env.production.example](../../../.env.production.example)).
+- [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`. Prod TLS / Release **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host before `--profile tls` (caddy `hash-password`; escape `$` as `$$` — see [.env.production.example](../../../.env.production.example)).
 
 Do not scaffold this stack again. Postgres 18 mounts `/var/lib/postgresql`, not `/var/lib/postgresql/data`. Recreate the volume after renaming the database or nuking tables (`docker compose down -v`).
 
@@ -139,6 +139,6 @@ npm test
 
 Pull requests and pushes to `main` run backend pytest and frontend Vitest in [.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
 
-**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release then SSH/rsync-deploys to Hetzner with `--profile tls` and recreates `api` + `web` + `caddy` (`HETZNER_*` Actions secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS` — see [deploy/hetzner.md](../../../deploy/hetzner.md)). Do not auto-publish on push.
+**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release then SSH/rsync-deploys to Hetzner with `--profile tls` and recreates `api` + `web` + `caddy` when `INSHORT_DOMAIN` is set (preflights `UI_BASIC_*` on the host; `HETZNER_*` Actions secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS` — see [deploy/hetzner.md](../../../deploy/hetzner.md)). Do not auto-publish on push.
 
 When the schema, tooling, or run steps change, update this skill, [README.md](../../../README.md), and root [AGENTS.md](../../../AGENTS.md) together. Text files end with exactly one newline.

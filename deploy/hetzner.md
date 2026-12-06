@@ -37,16 +37,17 @@ git clone https://github.com/Data-Biz-AI-Consultancy/InShort.git
 cd InShort
 git checkout main
 cp .env.production.example .env
-nano .env   # POSTGRES_PASSWORD, API_TOKEN, INSHORT_DOMAIN, UI basic auth
+nano .env   # POSTGRES_PASSWORD, API_TOKEN, INSHORT_DOMAIN, UI_BASIC_*
 ```
 
-Set at least:
+Set at least (TLS / Release recreate of `web` + `caddy` **requires** the UI basic-auth pair — compose will refuse to start Caddy without them):
 
 ```bash
 API_HOST_BIND=127.0.0.1
 INSHORT_DOMAIN=inshort.databizaitech.com
 EXPOSE_DOCS=1
 UI_BASIC_USER=inshort
+UI_BASIC_PASSWORD_HASH=…   # required; see hash step below
 ```
 
 Generate the UI password hash and put it in `.env` with `$` escaped as `$$` for Compose:
@@ -106,7 +107,7 @@ ssh-keyscan -H YOUR_HETZNER_IP
 
 Paste the full output into `HETZNER_SSH_KNOWN_HOSTS`. Rotate it if the server host key changes.
 
-The job rsyncs the repo (never `.env`) and deploys from host `.env`: with a real `INSHORT_DOMAIN` it recreates `api` + `web` + `caddy` under `--profile tls`; otherwise it recreates `api` only (HTTP on 8010). Health check: `http://127.0.0.1:8010/health`.
+The job rsyncs the repo (never `.env`) and deploys from host `.env`: with a real `INSHORT_DOMAIN` it recreates `api` + `web` + `caddy` under `--profile tls` (host `.env` must already define non-empty `UI_BASIC_USER` and `UI_BASIC_PASSWORD_HASH`; the workflow preflights those before compose); otherwise it recreates `api` only (HTTP on 8010). Health check: `http://127.0.0.1:8010/health`.
 
 ## 8. Clone prod DB to a developer laptop
 
