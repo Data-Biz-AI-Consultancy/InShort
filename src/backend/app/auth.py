@@ -1,5 +1,7 @@
 """Single shared Bearer token for the private agent API."""
 
+import hmac
+
 from fastapi import Depends, HTTPException, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -22,5 +24,7 @@ def require_api_token(
         return
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail="Authorization Bearer token required.")
-    if credentials.credentials != token:
+    provided = credentials.credentials.encode("utf-8")
+    expected = token.encode("utf-8")
+    if len(provided) != len(expected) or not hmac.compare_digest(provided, expected):
         raise HTTPException(status_code=401, detail="Invalid API token.")

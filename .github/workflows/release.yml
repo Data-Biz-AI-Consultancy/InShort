@@ -71,13 +71,19 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.HETZNER_SSH_PRIVATE_KEY }}
 
-      - name: Add host to known_hosts
+      - name: Configure known_hosts
         env:
-          HETZNER_HOST: ${{ secrets.HETZNER_HOST }}
+          HETZNER_SSH_KNOWN_HOSTS: ${{ secrets.HETZNER_SSH_KNOWN_HOSTS }}
         run: |
+          set -euo pipefail
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          ssh-keyscan -H "$HETZNER_HOST" >> ~/.ssh/known_hosts
+          if [ -z "${HETZNER_SSH_KNOWN_HOSTS}" ]; then
+            echo "HETZNER_SSH_KNOWN_HOSTS secret is required (pin once with ssh-keyscan; see deploy/hetzner.md)." >&2
+            exit 1
+          fi
+          printf '%s\n' "$HETZNER_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
       - name: Rsync and rebuild
         env:
@@ -100,4 +106,4 @@ jobs:
             --exclude '.DS_Store' \
             ./ "${TARGET}"
 
-          ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && docker compose -f docker-compose.prod.yml up -d --build --force-recreate api && curl -fsS http://127.0.0.1:8010/health"
+          ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && docker compose -f docker-compose.prod.yml --profile tls up -d --build --force-recreate api caddy && curl -fsS http://127.0.0.1:8010/health"

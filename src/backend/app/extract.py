@@ -1,17 +1,24 @@
 """Fetch a page or feed and turn HTML into text. Does not follow extra links."""
 
+from __future__ import annotations
+
+import logging
 import re
 from html import unescape
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 import trafilatura
 
+from app.url_safety import MAX_BODY_BYTES, MAX_REDIRECTS, UnsafeURLError, assert_public_http_url
+
 USER_AGENT = "InShortPilot/0.1"
 FETCH_TIMEOUT = 20.0
+_GENERIC_FETCH_ERROR = "Fetch failed."
 _DROP_QUERY = {"fbclid", "gclid", "mc_cid", "mc_eid"}
 _TAG = re.compile(r"<[^>]+>")
 _SPACE = re.compile(r"\s+")
+logger = logging.getLogger(__name__)
 
 
 def canonical_url(url: str) -> str:
@@ -32,32 +39,23 @@ def canonical_url(url: str) -> str:
 
 
 def fetch_bytes(url: str) -> bytes:
-    with httpx.Client(
-        timeout=FETCH_TIMEOUT,
-        follow_redirects=True,
-        headers={"User-Agent": USER_AGENT},
-    ) as client:
-        response = client.get(url)
-        response.raise_for_status()
-        return response.content
+    body, _status = _safe_get(url, raise_for_status=True)
+    return body
 
 
 def fetch_page(url: str) -> tuple[str, str, str | None]:
     """Return extracted text, raw HTML, and an error string when the fetch failed."""
 
     try:
-        with httpx.Client(
-            timeout=FETCH_TIMEOUT,
-            follow_redirects=True,
-            headers={"User-Agent": USER_AGENT},
-        ) as client:
-            response = client.get(url)
-    except httpx.HTTPError as exc:
-        return "", "", f"Fetch failed: {exc}"
-    html = response.text or ""
+        body, status = _safe_get(url, raise_for_status=False)
+    except (httpx.HTTPError, UnsafeURLError, ValueError) as exc:
+        logger.warning("Fetch failed for %s: %s", url, exc)
+        return "", "", _GENERIC_FETCH_ERROR
+    html = body.decode("utf-8", errors="replace")
     text = extract_text(html, url)
-    if response.status_code >= 400 and len(text) < 800:
-        return text, html, f"Fetch failed: HTTP {response.status_code}"
+    if status >= 400 and len(text) < 800:
+        logger.warning("Fetch failed for %s: HTTP %s", url, status)
+        return text, html, _GENERIC_FETCH_ERROR
     return text, html, None
 
 
@@ -96,6 +94,39 @@ def extract_text(html: str, url: str = "") -> str:
     if extracted and extracted.strip():
         return extracted.strip()
     return _strip_tags(html)
+
+
+def _safe_get(url: str, *, raise_for_status: bool) -> tuple[bytes, int]:
+    current = assert_public_http_url(url)
+    with httpx.Client(
+        timeout=FETCH_TIMEOUT,
+        follow_redirects=False,
+        headers={"User-Agent": USER_AGENT},
+    ) as client:
+        for _ in range(MAX_REDIRECTS + 1):
+            assert_public_http_url(current)
+            with client.stream("GET", current) as response:
+                if response.is_redirect:
+                    location = response.headers.get("location")
+                    if not location:
+                        raise UnsafeURLError("Redirect missing Location header.")
+                    current = urljoin(str(response.url), location)
+                    continue
+                if raise_for_status:
+                    response.raise_for_status()
+                return _read_capped(response), response.status_code
+    raise UnsafeURLError("Too many redirects.")
+
+
+def _read_capped(response: httpx.Response) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    for chunk in response.iter_bytes():
+        total += len(chunk)
+        if total > MAX_BODY_BYTES:
+            raise UnsafeURLError("Response body exceeds size limit.")
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _strip_tags(html: str) -> str:
