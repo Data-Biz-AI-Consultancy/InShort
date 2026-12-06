@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from app.export_data import enum_value
+from app.rank import DEFAULT_SOURCE_QUALITY
 
 
 def iso(value: datetime | None) -> str | None:
@@ -11,7 +12,29 @@ def iso(value: datetime | None) -> str | None:
     return value.isoformat()
 
 
-def article_list_item(article, source) -> dict:
+def _resolved_source_quality(source_quality) -> float:
+    if source_quality is None:
+        return DEFAULT_SOURCE_QUALITY
+    return round(float(source_quality), 4)
+
+
+def article_list_item(
+    article,
+    source,
+    *,
+    rank_score=None,
+    source_quality=None,
+) -> dict:
+    sq = _resolved_source_quality(source_quality)
+    resolved_rank = (
+        round(float(rank_score), 4)
+        if rank_score is not None
+        else (
+            getattr(article, "ai_score", None)
+            if getattr(article, "ai_score", None) is not None
+            else sq
+        )
+    )
     return {
         "id": article.id,
         "title": article.title,
@@ -26,11 +49,26 @@ def article_list_item(article, source) -> dict:
         "share_worthy": article.share_worthy,
         "preference": enum_value(article.preference),
         "preference_at": iso(article.preference_at),
+        "ai_score": getattr(article, "ai_score", None),
+        "ai_scored_at": iso(getattr(article, "ai_scored_at", None)),
+        "source_quality": sq,
+        "rank_score": resolved_rank,
     }
 
 
-def article_detail_item(article, source) -> dict:
-    detail = article_list_item(article, source)
+def article_detail_item(
+    article,
+    source,
+    *,
+    rank_score=None,
+    source_quality=None,
+) -> dict:
+    detail = article_list_item(
+        article,
+        source,
+        rank_score=rank_score,
+        source_quality=source_quality,
+    )
     detail.update(
         {
             "canonical_url": article.canonical_url,

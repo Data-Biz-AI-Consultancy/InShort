@@ -180,6 +180,7 @@ export function TriageView() {
                   <span className="meta">
                     {article.source_name || "Manual"} · {formatPublished(article.published_at)}
                     {article.priority === "high" ? " · high" : ""}
+                    {article.ai_score != null ? ` · ai ${article.ai_score.toFixed(2)}` : ""}
                   </span>
                 </label>
                 <a className="quiet" href={`/articles/${article.id}`}>

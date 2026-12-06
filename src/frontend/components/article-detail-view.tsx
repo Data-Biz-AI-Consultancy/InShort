@@ -109,6 +109,8 @@ export function ArticleDetailView({ id }: { id: string }) {
         {article.author ? ` · ${article.author}` : ""}
         {article.priority === "high" ? " · high" : ""}
         {` · capture ${article.capture_status}`}
+        {article.ai_score != null ? ` · Hermes score ${article.ai_score.toFixed(2)}` : ""}
+        {` · source quality ${article.source_quality.toFixed(2)}`}
       </p>
 
       {article.canonical_url ? (

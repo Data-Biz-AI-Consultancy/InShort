@@ -68,6 +68,10 @@ function articleListItem(data: unknown): ArticleListItem | null {
     share_worthy: record.share_worthy === true,
     preference: preference(record.preference),
     preference_at: typeof record.preference_at === "string" ? record.preference_at : null,
+    ai_score: typeof record.ai_score === "number" ? record.ai_score : null,
+    ai_scored_at: typeof record.ai_scored_at === "string" ? record.ai_scored_at : null,
+    source_quality: typeof record.source_quality === "number" ? record.source_quality : 0.5,
+    rank_score: typeof record.rank_score === "number" ? record.rank_score : 0.5,
   };
 }
 
@@ -131,13 +135,22 @@ function sourceStats(data: unknown): SourceStats | null {
     total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
     useful_count: typeof data.useful_count === "number" ? data.useful_count : 0,
     not_useful_count: typeof data.not_useful_count === "number" ? data.not_useful_count : 0,
+    gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
     signal_ratio: typeof data.signal_ratio === "number" ? data.signal_ratio : 0,
+    quality: typeof data.quality === "number" ? data.quality : 0.5,
   };
 }
 
 export function vaultStats(data: unknown): VaultStats {
   if (!isRecord(data)) {
-    return { total_articles: 0, useful_pct: 0, not_useful_pct: 0, sources: [] };
+    return {
+      total_articles: 0,
+      useful_pct: 0,
+      not_useful_pct: 0,
+      gold_count: 0,
+      gold_pct: 0,
+      sources: [],
+    };
   }
   const sources = Array.isArray(data.sources)
     ? data.sources.flatMap((row) => {
@@ -149,6 +162,8 @@ export function vaultStats(data: unknown): VaultStats {
     total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
     useful_pct: typeof data.useful_pct === "number" ? data.useful_pct : 0,
     not_useful_pct: typeof data.not_useful_pct === "number" ? data.not_useful_pct : 0,
+    gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
+    gold_pct: typeof data.gold_pct === "number" ? data.gold_pct : 0,
     sources,
   };
 }

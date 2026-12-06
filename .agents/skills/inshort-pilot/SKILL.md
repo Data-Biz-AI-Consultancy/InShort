@@ -15,7 +15,7 @@ One Postgres database named **`InShort`** is the one local tenant. Tables live i
 
 Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): triage, articles, sources, stats/export. Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN`. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
 
-Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, Ollama, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database.
+Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, live Ollama/LLM scoring in ingest, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database. Optional dormant `OLLAMA_*` env + `app/ai_score.py` stub only (Hermes writes `ai_score` via PATCH).
 
 ## What is already here
 
@@ -98,7 +98,7 @@ On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com
 | Table | Role |
 | --- | --- |
 | `sources` | `name`, `feed_url` (unique), `priority` (`high` or `normal`), `enabled`, `ingest_status` (`pending`, `fetching`, `ready`, `failed`), `last_fetch_at`, `freshness_note` |
-| `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`not_useful` / `useful` / `gold` / null), `preference_at` |
+| `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`not_useful` / `useful` / `gold` / null), `preference_at`, Hermes `ai_score` (0..1, nullable), `ai_scored_at` |
 
 Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
@@ -110,16 +110,16 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
 - `PATCH /api/sources/{id}` → optional `name`, `priority`, `enabled` (not `feed_url`)
 - `DELETE /api/sources/{id}` → 204 (article `source_id` set null)
-- `POST /api/ingest/refresh` → non-blocking; poll `GET /api/sources`. Verified seeds insert only when sources is empty so deletes stick.
+- `POST /api/ingest/refresh` → non-blocking; poll `GET /api/sources`. Enabled sources refresh in priority → source quality → staleness order. Verified seeds insert only when sources is empty so deletes stick.
 - `POST /api/ingest/refresh/{id}` → selective refresh → 202; missing → 404; disabled → 400
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
-- `GET /api/articles?preference=useful|gold|not_useful|none&source_id=&q=` — filters AND together
+- `GET /api/articles?preference=useful|gold|not_useful|none&source_id=&q=` — filters AND together; sorted by priority → `coalesce(ai_score, source_quality)` → `published_at` → `id`
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` → unrated articles with full text (limit max 100)
-- `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`
+- `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`, `source_quality`, `rank_score`
 - `PATCH /api/articles/bulk` `{ids, preference}` (`not_useful` \| `useful` \| `gold`) → `{"updated": N}` (cap 500)
-- `PATCH /api/articles/{id}` → optional triage flags and `preference` (`not_useful` \| `useful` \| `gold`)
+- `PATCH /api/articles/{id}` → optional triage flags, `preference`, and Hermes `ai_score` (0..1 or null)
 - `DELETE /api/articles/{id}` → 204
-- `GET /api/stats` → `{total_articles, useful_pct, not_useful_pct, sources[{source_id, name, total_articles, useful_count, not_useful_count, signal_ratio}]}`
+- `GET /api/stats` → global counts/`gold_pct`; per-source `gold_count`, gold-aware `quality` (`signal_ratio` alias)
 - `GET /api/export?min_preference=&source_id=&limit=` → `{sources, articles}`; default excludes `not_useful`; tier filter `not_useful` < `useful` < `gold`
 
 **Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.

@@ -38,6 +38,22 @@ def get_session() -> Generator[Session, None, None]:
         session.close()
 
 
+def ensure_article_rank_columns(connection: Connection) -> None:
+    """Idempotent rank columns for existing databases (create_all is not migratory)."""
+    connection.execute(
+        text(
+            f'ALTER TABLE "{APP_SCHEMA}".articles '
+            f"ADD COLUMN IF NOT EXISTS ai_score DOUBLE PRECISION"
+        )
+    )
+    connection.execute(
+        text(
+            f'ALTER TABLE "{APP_SCHEMA}".articles '
+            f"ADD COLUMN IF NOT EXISTS ai_scored_at TIMESTAMPTZ"
+        )
+    )
+
+
 def ensure_preference_enum(connection: Connection) -> None:
     """Add any Preference values missing from an existing Postgres enum.
 
@@ -63,3 +79,4 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     with engine.begin() as connection:
         ensure_preference_enum(connection)
+        ensure_article_rank_columns(connection)

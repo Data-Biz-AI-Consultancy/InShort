@@ -82,6 +82,11 @@ export function StatsView() {
                 <div className="meta">Not useful</div>
                 <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.not_useful_pct)}</strong>
               </div>
+              <div>
+                <div className="meta">Gold</div>
+                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.gold_pct)}</strong>
+                <div className="meta">{stats.gold_count} articles</div>
+              </div>
             </div>
           </div>
 
@@ -96,8 +101,9 @@ export function StatsView() {
                     <th>Source</th>
                     <th>Total</th>
                     <th>Useful</th>
+                    <th>Gold</th>
                     <th>Not useful</th>
-                    <th>Signal</th>
+                    <th>Quality</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -106,8 +112,9 @@ export function StatsView() {
                       <td>{row.name || "Manual / unlinked"}</td>
                       <td>{row.total_articles}</td>
                       <td>{row.useful_count}</td>
+                      <td>{row.gold_count}</td>
                       <td>{row.not_useful_count}</td>
-                      <td>{formatRatio(row.signal_ratio)}</td>
+                      <td>{formatRatio(row.quality)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -122,14 +122,14 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` — unrated queue with full text (`extracted_text`); paginated (limit max 100)
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
 - `PATCH /api/articles/bulk` — `{ids, preference}` (`not_useful` | `useful` | `gold`) → `{"updated": N}` (cap 500)
-- `PATCH /api/articles/{id}` — optional `opened`, `skipped`, `save_worthy`, `share_worthy`, `preference` (`not_useful` | `useful` | `gold`)
+- `PATCH /api/articles/{id}` — optional triage flags, `preference`, and Hermes `ai_score` (0..1 or `null` to clear; sets `ai_scored_at`)
 - `DELETE /api/articles/{id}` — remove an article → 204
-- `GET /api/stats` — vault signal report: global `useful_pct` / `not_useful_pct` plus per-source `signal_ratio`
+- `GET /api/stats` — vault signal: global `useful_pct` / `not_useful_pct` / `gold_pct`, per-source `gold_count` and gold-aware `quality` (`signal_ratio` matches `quality`)
 - `GET /api/export?min_preference=&source_id=&limit=` — `{sources, articles}`; default excludes `not_useful`; `min_preference=useful` → useful+gold; `min_preference=gold` → gold only
 
 **Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.
 
-Article list items include `id`, `title`, `source_name`, `published_at`, `capture_status`, `capture_note`, `priority`, the four triage flags, `preference`, and `preference_at`. Triage and detail also include `canonical_url`, `author`, and `extracted_text`. Manual URLs have null `source_name` and `priority`.
+List/triage/detail sort by: source `priority` (high first), then `coalesce(ai_score, source_quality, 0.5)` (preference-derived per-source quality: gold=2, useful=1, not_useful=0), then `published_at`, then `id`. Response fields add `ai_score`, `ai_scored_at`, `source_quality`, and `rank_score`. Full refresh walks enabled sources in the same priority → quality → staleness order. Optional dormant Ollama Cloud env vars (`OLLAMA_*` in `.env.example`) are not called from ingest. Manual URLs have null `source_name` and `priority` (`source_quality` defaults to 0.5).
 
 ```bash
 cd src/backend

@@ -60,6 +60,16 @@ class ArticlePatch(BaseModel):
         ),
         examples=["gold"],
     )
+    ai_score: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description=(
+            "Hermes queue score 0..1; overrides source_quality in rank order. "
+            "Send `null` to clear ai_score and ai_scored_at."
+        ),
+        examples=[0.92],
+    )
 
 
 class BulkPreferenceIn(BaseModel):
@@ -227,6 +237,10 @@ def patch_bulk(
     summary="Update article state (preference + triage flags)",
     description=(
         "Agent endpoint to update per-article state.\n\n"
+        "**Hermes rank score**\n"
+        "- `ai_score`: 0..1 float or `null` (clear); sets `ai_scored_at` when set.\n"
+        "- List/triage order: source priority → `coalesce(ai_score, source_quality)` "
+        "→ `published_at`.\n\n"
         "**Preference (primary agent signal, tiered)**\n"
         "- `preference`: `not_useful` | `useful` | `gold` | `null` (clear)\n"
         "- `not_useful` = noise; `useful` = keep; `gold` = highest signal.\n"

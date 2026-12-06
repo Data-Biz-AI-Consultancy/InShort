@@ -103,6 +103,8 @@ describe("vaultStats / bulkPreferResult / exportPayload", () => {
       total_articles: 0,
       useful_pct: 0,
       not_useful_pct: 0,
+      gold_count: 0,
+      gold_pct: 0,
       sources: [],
     });
     expect(

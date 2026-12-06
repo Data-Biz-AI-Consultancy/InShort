@@ -61,6 +61,8 @@ def test_list_triage_returns_full_detail_fields():
     article.share_worthy = False
     article.preference = None
     article.preference_at = None
+    article.ai_score = None
+    article.ai_scored_at = None
     article.canonical_url = "https://example.com/a"
     article.author = "Ada"
     article.extracted_text = "full body text"
@@ -70,7 +72,7 @@ def test_list_triage_returns_full_detail_fields():
     source.priority = MagicMock(value="high")
 
     session = MagicMock()
-    session.execute.return_value.all.return_value = [(article, source)]
+    session.execute.return_value.all.return_value = [(article, source, 0.5, None)]
 
     rows = list_triage_articles(session)
     assert len(rows) == 1

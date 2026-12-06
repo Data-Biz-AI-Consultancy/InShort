@@ -16,6 +16,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     MetaData,
     Text,
@@ -154,6 +155,8 @@ class Article(Base):
     )
     preference: Mapped[Preference | None] = mapped_column(article_preference)
     preference_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ai_score: Mapped[float | None] = mapped_column(Float)
+    ai_scored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

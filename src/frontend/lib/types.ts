@@ -24,6 +24,10 @@ export type ArticleListItem = {
   share_worthy: boolean;
   preference: Preference | null;
   preference_at: string | null;
+  ai_score: number | null;
+  ai_scored_at: string | null;
+  source_quality: number;
+  rank_score: number;
 };
 
 export type ArticleDetail = ArticleListItem & {
@@ -62,13 +66,17 @@ export type SourceStats = {
   total_articles: number;
   useful_count: number;
   not_useful_count: number;
+  gold_count: number;
   signal_ratio: number;
+  quality: number;
 };
 
 export type VaultStats = {
   total_articles: number;
   useful_pct: number;
   not_useful_pct: number;
+  gold_count: number;
+  gold_pct: number;
   sources: SourceStats[];
 };
 
