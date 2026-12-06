@@ -7,7 +7,3 @@ class NotFoundError(Exception):
 
 class ConfigError(Exception):
     pass
-
-
-class UpstreamError(Exception):
-    pass

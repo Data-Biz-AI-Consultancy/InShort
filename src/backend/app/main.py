@@ -1,8 +1,10 @@
 """InShort API.
 
-Startup creates tables and the singleton settings row. Reading routes live in
-app.routes. Refresh is a request, not a scheduler. Primary clients are agents
-and the thin CLI; Bearer API_TOKEN protects /api/* when set.
+Startup creates tables. Reading routes live in app.routes. Refresh is a
+request, not a scheduler. Primary clients are agents and the thin CLI; Bearer
+API_TOKEN protects /api/* when set.
+
+Schema is sources + articles only.
 """
 
 from contextlib import asynccontextmanager
@@ -17,7 +19,6 @@ from app.db import get_engine, init_db
 from app.routes.articles import router as articles_router
 from app.routes.export import router as export_router
 from app.routes.ingest import router as ingest_router
-from app.routes.settings import router as settings_router
 from app.routes.sources import router as sources_router
 
 
@@ -40,7 +41,6 @@ api_deps = [Depends(require_api_token)]
 app.include_router(ingest_router, dependencies=api_deps)
 app.include_router(sources_router, dependencies=api_deps)
 app.include_router(articles_router, dependencies=api_deps)
-app.include_router(settings_router, dependencies=api_deps)
 app.include_router(export_router, dependencies=api_deps)
 
 

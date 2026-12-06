@@ -20,7 +20,8 @@ services:
     environment:
       POSTGRES_USER: inshort
       POSTGRES_PASSWORD: inshort
-      POSTGRES_DB: inshort
+      # Official image quotes this name; mixed case is preserved as "InShort".
+      POSTGRES_DB: InShort
     ports:
       - "5432:5432"
     volumes:
@@ -32,7 +33,7 @@ services:
     ports:
       - "8010:8010"
     environment:
-      DATABASE_URL: postgresql+psycopg://inshort:inshort@postgres:5432/inshort
+      DATABASE_URL: postgresql+psycopg://inshort:inshort@postgres:5432/InShort
       API_TOKEN: ${API_TOKEN}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
     depends_on:

@@ -11,7 +11,7 @@ def iso(value: datetime | None) -> str | None:
     return value.isoformat()
 
 
-def article_list_item(article, source, summary: str | None) -> dict:
+def article_list_item(article, source) -> dict:
     return {
         "id": article.id,
         "title": article.title,
@@ -26,42 +26,4 @@ def article_list_item(article, source, summary: str | None) -> dict:
         "share_worthy": article.share_worthy,
         "preference": enum_value(article.preference),
         "preference_at": iso(article.preference_at),
-        "summary": summary,
-    }
-
-
-def text_dict(record) -> dict:
-    return {
-        "id": record.id,
-        "body": record.body,
-        "origin": enum_value(record.origin),
-        "created_at": iso(record.created_at),
-    }
-
-
-def draft_dict(draft) -> dict:
-    row = text_dict(draft)
-    row["updated_at"] = iso(draft.updated_at)
-    return row
-
-
-def notion_dict(save) -> dict:
-    return {
-        "id": save.id,
-        "status": enum_value(save.status),
-        "error_message": save.error_message,
-        "notion_url": save.notion_url,
-        "created_at": iso(save.created_at),
-    }
-
-
-def settings_dict(row) -> dict:
-    return {
-        "ollama_base_url": row.ollama_base_url,
-        "ollama_api_key": row.ollama_api_key,
-        "ollama_model": row.ollama_model,
-        "include_instructions": row.include_instructions,
-        "skip_instructions": row.skip_instructions,
-        "notion_token": row.notion_token,
-        "notion_database_id": row.notion_database_id,
     }

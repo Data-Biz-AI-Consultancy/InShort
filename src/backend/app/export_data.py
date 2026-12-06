@@ -1,6 +1,7 @@
-"""JSON export. Source text, AI text, and user text stay on their own rows."""
+"""JSON export for sources and articles."""
 
 from datetime import datetime
+
 
 def enum_value(value):
     if value is None:
@@ -53,51 +54,8 @@ def article_row(article) -> dict:
     }
 
 
-def text_row(record) -> dict:
-    return {
-        "id": _read(record, "id"),
-        "article_id": _read(record, "article_id"),
-        "body": _read(record, "body"),
-        "origin": enum_value(_read(record, "origin")),
-        "created_at": _iso(_read(record, "created_at")),
-    }
-
-
-def draft_row(draft) -> dict:
-    row = text_row(draft)
-    row["updated_at"] = _iso(_read(draft, "updated_at"))
-    return row
-
-
-def notion_row(save) -> dict:
-    return {
-        "id": _read(save, "id"),
-        "article_id": _read(save, "article_id"),
-        "body": _read(save, "body"),
-        "origin": enum_value(_read(save, "origin")),
-        "status": enum_value(_read(save, "status")),
-        "notion_url": _read(save, "notion_url"),
-        "error_message": _read(save, "error_message"),
-        "created_at": _iso(_read(save, "created_at")),
-    }
-
-
-def assemble_export(
-    *,
-    sources: list,
-    articles: list,
-    summaries: list,
-    notes: list,
-    messages: list,
-    drafts: list,
-    notion_saves: list,
-) -> dict:
+def assemble_export(*, sources: list, articles: list) -> dict:
     return {
         "sources": list(sources),
         "articles": list(articles),
-        "summaries": list(summaries),
-        "notes": list(notes),
-        "messages": list(messages),
-        "drafts": list(drafts),
-        "notion_saves": list(notion_saves),
     }

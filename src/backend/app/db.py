@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_config
-from app.models import Base, Settings
+from app.models import Base
 
 _engine = None
 _session_factory: sessionmaker[Session] | None = None
@@ -41,10 +41,3 @@ def get_session() -> Generator[Session, None, None]:
 def init_db() -> None:
     get_engine()
     Base.metadata.create_all(bind=get_engine())
-    session = get_session_factory()()
-    try:
-        if session.get(Settings, 1) is None:
-            session.add(Settings(id=1))
-            session.commit()
-    finally:
-        session.close()
