@@ -1,10 +1,10 @@
 # Hetzner / production pilot. Postgres is not published to the host.
-# Usage:
-#   cp .env.production.example .env
-#   docker compose -f docker-compose.prod.yml up -d --build
-#
-# With a domain + TLS (Caddy):
+# TLS default (Caddy + Let’s Encrypt):
+#   cp .env.production.example .env   # set secrets + INSHORT_DOMAIN
 #   docker compose -f docker-compose.prod.yml --profile tls up -d --build
+#
+# Emergency HTTP-only (API on 8010, no Caddy):
+#   API_HOST_BIND=0.0.0.0 and omit --profile tls
 name: inshort
 
 services:
@@ -41,9 +41,11 @@ services:
       API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       REQUIRE_API_TOKEN: "1"
+      EXPOSE_DOCS: ${EXPOSE_DOCS:-0}
     ports:
-      # Without Caddy: open 8010 on the firewall. With --profile tls: only loopback.
-      - "${API_HOST_BIND:-0.0.0.0}:8010:8010"
+      # TLS profile: bind loopback only (API_HOST_BIND=127.0.0.1).
+      # Emergency HTTP-only: API_HOST_BIND=0.0.0.0 and open 8010/tcp.
+      - "${API_HOST_BIND:-127.0.0.1}:8010:8010"
     depends_on:
       postgres:
         condition: service_healthy

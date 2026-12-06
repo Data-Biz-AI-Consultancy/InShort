@@ -1,6 +1,34 @@
 """Config root discovery works outside the repo checkout layout."""
 
 from app import config as config_mod
+from app.config import AppConfig
+
+
+def test_docs_default_off_when_token_required():
+    config = AppConfig(
+        database_url="postgresql+psycopg://x",
+        require_api_token=True,
+        expose_docs=None,
+    )
+    assert config.docs_enabled() is False
+
+
+def test_docs_default_on_for_local():
+    config = AppConfig(
+        database_url="postgresql+psycopg://x",
+        require_api_token=False,
+        expose_docs=None,
+    )
+    assert config.docs_enabled() is True
+
+
+def test_docs_explicit_override():
+    config = AppConfig(
+        database_url="postgresql+psycopg://x",
+        require_api_token=True,
+        expose_docs=True,
+    )
+    assert config.docs_enabled() is True
 
 
 def test_discover_root_docker_shallow_tree(tmp_path, monkeypatch):

@@ -1,5 +1,8 @@
 """Button-triggered RSS refresh and one-URL capture."""
 
+from __future__ import annotations
+
+import logging
 from datetime import datetime, timezone
 
 import httpx
@@ -13,6 +16,10 @@ from app.feed_parse import parse_feed
 from app.feeds import ROUNDUP_FEED_URLS, SEED_SOURCES
 from app.models import Article, CaptureStatus, IngestStatus, Source, SourcePriority
 from app.serialize import iso
+from app.url_safety import UnsafeURLError, assert_public_http_url
+
+logger = logging.getLogger(__name__)
+_GENERIC_REFRESH_ERROR = "Refresh failed."
 
 
 def ensure_seed(session: Session) -> None:
@@ -55,6 +62,10 @@ def add_source(
         raise ConfigError("name is required.")
     if not clean_url:
         raise ConfigError("feed_url is required.")
+    try:
+        clean_url = assert_public_http_url(clean_url)
+    except UnsafeURLError as exc:
+        raise ConfigError(str(exc)) from exc
     if session.scalar(select(Source.id).where(Source.feed_url == clean_url)) is not None:
         raise ConflictError("A source with this feed_url already exists.")
     if isinstance(priority, str):
@@ -131,12 +142,13 @@ def refresh_source(session: Session, source: Source) -> dict:
     now = datetime.now(timezone.utc)
     try:
         entries = parse_feed(fetch_bytes(source.feed_url))
-    except (httpx.HTTPError, ValueError) as exc:
+    except (httpx.HTTPError, UnsafeURLError, ValueError) as exc:
+        logger.warning("Refresh failed for source %s: %s", source.id, exc)
         source.last_fetch_at = now
-        source.freshness_note = f"Refresh failed: {exc}"
+        source.freshness_note = _GENERIC_REFRESH_ERROR
         source.ingest_status = IngestStatus.failed
         session.commit()
-        return _result(source, 0, 0, str(exc))
+        return _result(source, 0, 0, _GENERIC_REFRESH_ERROR)
 
     dated = [entry.published_at for entry in entries if entry.published_at is not None]
     source.last_fetch_at = now

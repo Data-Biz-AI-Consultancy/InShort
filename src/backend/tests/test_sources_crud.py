@@ -10,12 +10,32 @@ from app.ingest import add_source, delete_source
 from app.models import IngestStatus, SourcePriority
 
 
+@pytest.fixture(autouse=True)
+def _allow_public_feed_urls(monkeypatch):
+    monkeypatch.setattr(
+        "app.ingest.assert_public_http_url",
+        lambda url: (url or "").strip(),
+    )
+
+
 def test_add_source_requires_name_and_url():
     session = MagicMock()
     with pytest.raises(ConfigError, match="name"):
         add_source(session, name="  ", feed_url="https://example.com/feed")
     with pytest.raises(ConfigError, match="feed_url"):
         add_source(session, name="X", feed_url="")
+
+
+def test_add_source_rejects_unsafe_url(monkeypatch):
+    from app.url_safety import UnsafeURLError
+
+    monkeypatch.setattr(
+        "app.ingest.assert_public_http_url",
+        lambda _url: (_ for _ in ()).throw(UnsafeURLError("URL must not target a private or local address.")),
+    )
+    session = MagicMock()
+    with pytest.raises(ConfigError, match="private or local"):
+        add_source(session, name="X", feed_url="http://127.0.0.1/feed")
 
 
 def test_add_source_conflict():

@@ -33,7 +33,8 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
 
 ## Auth
 When `API_TOKEN` is set, send `Authorization: Bearer <token>` on `/api/*`.
-`GET /health`, `/docs`, and `/openapi.json` stay open.
+`GET /health` stays open (ops only; no exception details).
+`/docs` and `/openapi.json` are local/dev-only unless `EXPOSE_DOCS=1`.
 """
 
 
@@ -43,15 +44,21 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+_config = get_config()
+_docs = _config.docs_enabled()
+
 app = FastAPI(
     title="InShort",
     description=API_DESCRIPTION,
     version="0.2.0",
     lifespan=lifespan,
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=get_config().cors_origins(),
+    allow_origins=_config.cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

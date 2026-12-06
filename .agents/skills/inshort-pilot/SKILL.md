@@ -11,15 +11,16 @@ description: >-
 
 One Postgres database named **`InShort`** is the one local tenant. Tables live in schema **`InShort`** (not `public`): **`sources`** and **`articles`** only. FastAPI listens on port `8010`.
 
-**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) — see [deploy/hetzner.md](../../../deploy/hetzner.md). Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open.
+**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Public base URL is `https://<INSHORT_DOMAIN>` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. `/docs` is off in prod (`EXPOSE_DOCS=0`) unless explicitly enabled.
 
 Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, Ollama, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database.
 
 ## What is already here
 
-- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` and an `api` service. Containers: `api`, `postgres`.
+- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` and an `api` service. Containers: `api`, `postgres` (prod also `caddy` under the `tls` profile).
 - [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources` and `articles` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all` on startup.
 - [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health` and the agent API. Refresh is a request, not a scheduler.
+- [src/backend/app/url_safety.py](../../../src/backend/app/url_safety.py) blocks private/link-local/metadata fetch targets; [extract.py](../../../src/backend/app/extract.py) re-validates redirects and caps bodies.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Datapreneur is `high`; the others are `normal`. Data Berlin is a roundup (newsletter body only).
 - [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`.
 
@@ -60,6 +61,8 @@ python -m app.cli article 1
 python -m app.cli prefer 1 useful
 ```
 
+On the Hetzner pilot: `export INSHORT_BASE_URL=https://<INSHORT_DOMAIN>`.
+
 ## Schema
 
 | Table | Role |
@@ -67,11 +70,11 @@ python -m app.cli prefer 1 useful
 | `sources` | `name`, `feed_url` (unique), `priority` (`high` or `normal`), `enabled`, `ingest_status` (`pending`, `fetching`, `ready`, `failed`), `last_fetch_at`, `freshness_note` |
 | `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`useful` / `not_useful` / null), `preference_at` |
 
-Modules stay under about 400 lines: `ingest`, `extract`, `feed_parse`, `reading`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
+Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
 ## API
 
-**Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*`. `GET /health` is open.
+**Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*`. `GET /health` is open. OpenAPI `/docs` is local/dev-only unless `EXPOSE_DOCS=1`.
 
 - `GET /api/sources` → sources with `ingest_status`
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
@@ -93,6 +96,6 @@ pytest
 
 Pull requests and pushes to `main` run [.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
 
-**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release then SSH/rsync-deploys to Hetzner (`HETZNER_*` Actions secrets — see [deploy/hetzner.md](../../../deploy/hetzner.md)). Do not auto-publish on push.
+**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release then SSH/rsync-deploys to Hetzner with `--profile tls` (`HETZNER_*` Actions secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS` — see [deploy/hetzner.md](../../../deploy/hetzner.md)). Do not auto-publish on push.
 
 When the schema or run steps change, update this skill and [README.md](../../../README.md) together. Text files end with exactly one newline.

@@ -6,14 +6,17 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 
 | Piece | Role |
 | --- | --- |
-| Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs `docker compose up` for **api** + **postgres** |
+| Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs compose for **api** + **postgres** (+ **caddy** for TLS) |
+| Public URL | `https://<INSHORT_DOMAIN>` via Caddy; API on loopback `127.0.0.1:8010` |
 | Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles` only |
-| Bearer token | `Authorization: Bearer <API_TOKEN>` on every `/api/*` route; `GET /health` stays open |
+| Bearer token | `Authorization: Bearer <API_TOKEN>` on every `/api/*` route; `GET /health` stays open (no error details) |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
 
-**Hetzner pilot:** see [deploy/hetzner.md](deploy/hetzner.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (Postgres not published; `REQUIRE_API_TOKEN=1`).
+**Hetzner pilot:** see [deploy/hetzner.md](deploy/hetzner.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (`REQUIRE_API_TOKEN=1`, `EXPOSE_DOCS=0`, TLS profile by default). OpenAPI `/docs` is local/dev-only unless explicitly enabled.
+
+Outbound RSS/page fetches allow only public `http`/`https` targets (no private, link-local, or metadata addresses), re-check redirects, and cap response bodies.
 
 ### CLI
 
@@ -31,7 +34,7 @@ python -m app.cli article 42
 python -m app.cli prefer 42 useful
 ```
 
-After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`.
+After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`. On the pilot, set `INSHORT_BASE_URL=https://<INSHORT_DOMAIN>`.
 
 ## Run locally
 
@@ -51,7 +54,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8010
 ```
 
-`GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates schema `InShort` with `sources` and `articles` only.
+`GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates schema `InShort` with `sources` and `articles` only. Local `/docs` is on unless `REQUIRE_API_TOKEN=1` or `EXPOSE_DOCS=0`.
 
 Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. The default `public` schema is dropped on API startup and on fresh Postgres volumes ([docker/postgres/init/00-inshort-schema.sql](docker/postgres/init/00-inshort-schema.sql)).
 
@@ -59,6 +62,7 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 
 - [src/backend/app/models.py](src/backend/app/models.py) — schema `InShort`: `sources`, `articles`
 - [src/backend/app/main.py](src/backend/app/main.py) — health + agent API
+- [src/backend/app/url_safety.py](src/backend/app/url_safety.py) — SSRF checks for outbound fetches
 - [src/backend/app/cli.py](src/backend/app/cli.py) — HTTP CLI
 - [src/backend/app/feeds.py](src/backend/app/feeds.py) — verified feed seed
 - [docker-compose.yml](docker-compose.yml) — containers `api` + `postgres`
@@ -89,4 +93,4 @@ pytest
 
 Pull requests and pushes to `main` run the same suite in [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
-**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone. After a real release, the same workflow deploys to the Hetzner pilot (see [deploy/hetzner.md](deploy/hetzner.md) for required `HETZNER_*` Actions secrets).
+**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone. After a real release, the same workflow deploys to the Hetzner pilot with `--profile tls` (see [deploy/hetzner.md](deploy/hetzner.md) for `HETZNER_*` secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS`).

@@ -34,6 +34,8 @@ class AppConfig(BaseSettings):
     api_token: str | None = None
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     require_api_token: bool = False
+    # None → auto: off when REQUIRE_API_TOKEN, on for local/dev.
+    expose_docs: bool | None = None
 
     @field_validator("api_token", mode="before")
     @classmethod
@@ -50,6 +52,22 @@ class AppConfig(BaseSettings):
         if isinstance(value, str):
             return value.strip().lower() in {"1", "true", "yes", "on"}
         return bool(value)
+
+    @field_validator("expose_docs", mode="before")
+    @classmethod
+    def truthy_expose_docs(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return bool(value)
+
+    def docs_enabled(self) -> bool:
+        if self.expose_docs is not None:
+            return self.expose_docs
+        return not self.require_api_token
 
     def cors_origins(self) -> list[str]:
         return [part.strip() for part in self.allowed_origins.split(",") if part.strip()]
