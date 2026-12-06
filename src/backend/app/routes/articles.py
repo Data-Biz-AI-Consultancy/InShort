@@ -54,11 +54,11 @@ class ArticlePatch(BaseModel):
     preference: Preference | None = Field(
         default=None,
         description=(
-            "Agent preference label: `useful` or `not_useful`. "
+            "Agent preference label: `not_useful`, `useful`, or `gold`. "
             "Send `null` to clear preference and preference_at. "
             "Omit the field to leave preference unchanged."
         ),
-        examples=["useful"],
+        examples=["gold"],
     )
 
 
@@ -72,8 +72,11 @@ class BulkPreferenceIn(BaseModel):
         examples=[[1, 2, 3]],
     )
     preference: Preference = Field(
-        description="Required preference: `useful` or `not_useful` (no clear-null).",
-        examples=["useful"],
+        description=(
+            "Required preference: `not_useful`, `useful`, or `gold` "
+            "(no clear-null)."
+        ),
+        examples=["gold"],
     )
 
 
@@ -88,13 +91,13 @@ class BulkPreferenceIn(BaseModel):
     ),
 )
 def get_articles(
-    preference: Literal["useful", "not_useful", "none"] | None = Query(
+    preference: Literal["useful", "gold", "not_useful", "none"] | None = Query(
         default=None,
         description=(
             "Filter by preference state. "
             "`none` = preference is null (not yet rated)."
         ),
-        examples=["useful"],
+        examples=["gold"],
     ),
     source_id: int | None = Query(
         default=None,
@@ -205,6 +208,10 @@ def patch_bulk(
                 "summary": "Mark several useful",
                 "value": {"ids": [1, 2, 3], "preference": "useful"},
             },
+            "mark_gold": {
+                "summary": "Mark several gold",
+                "value": {"ids": [1, 2], "preference": "gold"},
+            },
         },
     ),
     session: Session = Depends(get_session),
@@ -220,8 +227,9 @@ def patch_bulk(
     summary="Update article state (preference + triage flags)",
     description=(
         "Agent endpoint to update per-article state.\n\n"
-        "**Preference (primary agent signal)**\n"
-        "- `preference`: `useful` | `not_useful` | `null` (clear)\n"
+        "**Preference (primary agent signal, tiered)**\n"
+        "- `preference`: `not_useful` | `useful` | `gold` | `null` (clear)\n"
+        "- `not_useful` = noise; `useful` = keep; `gold` = highest signal.\n"
         "- Setting a non-null preference also sets `preference_at` to now (UTC).\n"
         "- Clearing with `null` clears both `preference` and `preference_at`.\n\n"
         "**Independent triage flags** (booleans; do not collapse into one status)\n"
@@ -229,6 +237,7 @@ def patch_bulk(
         "Only fields present in the JSON body are updated. "
         "Returns the full article detail after the patch.\n\n"
         "**Examples for agents**\n"
+        "- Mark gold: `{\"preference\": \"gold\"}`\n"
         "- Mark useful: `{\"preference\": \"useful\"}`\n"
         "- Mark not useful and skip: `{\"preference\": \"not_useful\", \"skipped\": true}`\n"
         "- Clear preference: `{\"preference\": null}`\n"
@@ -246,9 +255,14 @@ def patch_flags(
     article_id: int = Path(description="Article id to update."),
     payload: ArticlePatch = Body(
         openapi_examples={
+            "mark_gold": {
+                "summary": "Mark article gold",
+                "description": "Highest-signal preference for synthesis priority.",
+                "value": {"preference": "gold"},
+            },
             "mark_useful": {
                 "summary": "Mark article useful",
-                "description": "Primary agent preference signal.",
+                "description": "General keep-for-context signal.",
                 "value": {"preference": "useful"},
             },
             "mark_not_useful_and_skip": {

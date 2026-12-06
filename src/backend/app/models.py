@@ -51,8 +51,19 @@ class IngestStatus(enum.Enum):
 
 
 class Preference(enum.Enum):
-    useful = "useful"
+    """Tiered agent signal: not_useful < useful < gold."""
+
     not_useful = "not_useful"
+    useful = "useful"
+    gold = "gold"
+
+
+# Rank for export min_preference filtering (higher = stronger signal).
+PREFERENCE_RANK: dict[Preference, int] = {
+    Preference.not_useful: 0,
+    Preference.useful: 1,
+    Preference.gold: 2,
+}
 
 
 def _pg_enum(enum_cls: type[enum.Enum], name: str) -> Enum:

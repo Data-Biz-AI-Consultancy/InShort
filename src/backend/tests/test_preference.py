@@ -59,3 +59,22 @@ def test_export_rows_include_ingest_and_preference():
     )
     assert source_row(source)["ingest_status"] == "ready"
     assert article_row(article)["preference"] == "not_useful"
+
+
+def test_article_list_item_serializes_gold():
+    article = SimpleNamespace(
+        id=3,
+        title="Gold piece",
+        published_at=None,
+        capture_status="full",
+        capture_note="",
+        opened=True,
+        skipped=False,
+        save_worthy=True,
+        share_worthy=True,
+        preference=Preference.gold,
+        preference_at=datetime(2026, 12, 6, tzinfo=timezone.utc),
+    )
+    source = SimpleNamespace(name="Datapreneur", priority="high")
+    row = article_list_item(article, source)
+    assert row["preference"] == "gold"

@@ -190,6 +190,18 @@ def cmd_article_delete(args: argparse.Namespace) -> None:
     _emit({"deleted": args.id})
 
 
+def cmd_export(args: argparse.Namespace) -> None:
+    params: dict[str, str] = {}
+    if args.min_preference is not None:
+        params["min_preference"] = args.min_preference
+    if args.source_id is not None:
+        params["source_id"] = str(args.source_id)
+    if args.limit is not None:
+        params["limit"] = str(args.limit)
+    response = _request("GET", "/api/export", params=params or None)
+    _emit(response.json())
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inshort",
@@ -253,7 +265,7 @@ def _build_parser() -> argparse.ArgumentParser:
     articles = sub.add_parser("articles", help="GET /api/articles")
     articles.add_argument(
         "--preference",
-        choices=("useful", "not_useful", "none"),
+        choices=("useful", "gold", "not_useful", "none"),
         help="Filter by agent preference",
     )
     articles.add_argument(
@@ -284,8 +296,8 @@ def _build_parser() -> argparse.ArgumentParser:
     prefer.add_argument("id", type=int, help="Article id")
     prefer.add_argument(
         "preference",
-        choices=("useful", "not_useful"),
-        help="Agent preference",
+        choices=("useful", "gold", "not_useful"),
+        help="Agent preference (not_useful < useful < gold)",
     )
 
     prefer_bulk = sub.add_parser(
@@ -300,12 +312,25 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     prefer_bulk.add_argument(
         "preference",
-        choices=("useful", "not_useful"),
-        help="Agent preference",
+        choices=("useful", "gold", "not_useful"),
+        help="Agent preference (not_useful < useful < gold)",
     )
 
     article_delete = sub.add_parser("article-delete", help="DELETE /api/articles/{id}")
     article_delete.add_argument("id", type=int, help="Article id")
+
+    export = sub.add_parser("export", help="GET /api/export (filtered vault dump)")
+    export.add_argument(
+        "--min-preference",
+        choices=("not_useful", "useful", "gold"),
+        help="Minimum preference tier (gold = gold only; useful = useful+gold)",
+    )
+    export.add_argument("--source-id", type=int, help="Filter by source id")
+    export.add_argument(
+        "--limit",
+        type=int,
+        help="Cap to N most recent matching articles",
+    )
 
     return parser
 
@@ -329,6 +354,7 @@ def main(argv: list[str] | None = None) -> None:
         "prefer": cmd_prefer,
         "prefer-bulk": cmd_prefer_bulk,
         "article-delete": cmd_article_delete,
+        "export": cmd_export,
     }
     handlers[args.command](args)
 
