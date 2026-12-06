@@ -4,7 +4,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api_keys import create_api_key, list_api_keys, revoke_api_key
+from app.api_keys import create_api_key, list_api_keys, revoke_api_key, rotate_api_key
 from app.db import get_session
 from app.errors import NotFoundError
 
@@ -47,6 +47,29 @@ def post_api_key(
     session: Session = Depends(get_session),
 ) -> dict:
     return create_api_key(session, name=payload.name)
+
+
+@router.post(
+    "/{key_id}/rotate",
+    summary="Rotate API key",
+    description=(
+        "Issue a new Bearer secret for an active key (same `id` / `name`). "
+        "The previous token stops matching immediately. Full `token` appears "
+        "**only** in this response."
+    ),
+    responses={
+        200: {"description": "Rotated; plaintext `token` once."},
+        404: {"description": "API key not found or already revoked."},
+    },
+)
+def post_rotate_api_key(
+    key_id: int = Path(description="API key id from GET /api/api-keys."),
+    session: Session = Depends(get_session),
+) -> dict:
+    try:
+        return rotate_api_key(session, key_id)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.delete(

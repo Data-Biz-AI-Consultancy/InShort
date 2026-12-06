@@ -378,7 +378,7 @@ input.ollama-key-input {
   text-align: left;
   padding: 0.75rem 0.5rem;
   border-bottom: 1px solid #2a2a2a;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .table th {
@@ -387,6 +387,13 @@ input.ollama-key-input {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .demoted {

@@ -60,6 +60,21 @@ def revoke_api_key(session: Session, key_id: int) -> None:
         session.commit()
 
 
+def rotate_api_key(session: Session, key_id: int) -> dict:
+    """Replace the secret for an active key; return plaintext once. Same id/name."""
+    row = session.get(ApiKey, key_id)
+    if row is None or row.revoked_at is not None:
+        raise NotFoundError(f"API key {key_id} not found.")
+    plaintext = secrets.token_urlsafe(32)
+    row.prefix = plaintext[:PREFIX_LEN]
+    row.key_hash = hash_api_token(plaintext)
+    session.commit()
+    session.refresh(row)
+    out = api_key_public(row)
+    out["token"] = plaintext
+    return out
+
+
 def minted_key_matches(session: Session, plaintext: str) -> bool:
     """True when plaintext hashes to a non-revoked api_keys row."""
     provided_hash = hash_api_token(plaintext)

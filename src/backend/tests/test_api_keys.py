@@ -13,6 +13,7 @@ from app.api_keys import (
     list_api_keys,
     minted_key_matches,
     revoke_api_key,
+    rotate_api_key,
 )
 from app.errors import NotFoundError
 
@@ -111,6 +112,48 @@ def test_revoke_api_key_missing():
     session.get.return_value = None
     with pytest.raises(NotFoundError, match="not found"):
         revoke_api_key(session, 99)
+
+
+def test_rotate_api_key_replaces_secret_keeps_id_name():
+    session = MagicMock()
+    old_hash = hash_api_token("old-token-value")
+    row = SimpleNamespace(
+        id=5,
+        name="Hermes",
+        prefix="oldxxxxx",
+        key_hash=old_hash,
+        created_at=datetime(2026, 3, 6, tzinfo=timezone.utc),
+        revoked_at=None,
+    )
+    session.get.return_value = row
+
+    def refresh(obj):
+        pass
+
+    session.refresh.side_effect = refresh
+    out = rotate_api_key(session, 5)
+    assert out["id"] == 5
+    assert out["name"] == "Hermes"
+    assert out["token"] != "old-token-value"
+    assert out["prefix"] == out["token"][:PREFIX_LEN]
+    assert row.prefix == out["prefix"]
+    assert row.key_hash == hash_api_token(out["token"])
+    assert row.key_hash != old_hash
+    session.commit.assert_called_once()
+
+
+def test_rotate_api_key_missing_or_revoked():
+    session = MagicMock()
+    session.get.return_value = None
+    with pytest.raises(NotFoundError, match="not found"):
+        rotate_api_key(session, 99)
+
+    session.get.return_value = SimpleNamespace(
+        id=2,
+        revoked_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    with pytest.raises(NotFoundError, match="not found"):
+        rotate_api_key(session, 2)
 
 
 def test_minted_key_matches_active_hash():

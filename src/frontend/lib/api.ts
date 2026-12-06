@@ -297,4 +297,12 @@ export async function revokeApiKey(id: number | string): Promise<void> {
   await request(`/api/api-keys/${id}`, { method: "DELETE" });
 }
 
+export async function rotateApiKey(id: number | string): Promise<ApiKeyCreated> {
+  const rotated = apiKeyCreated(
+    await request(`/api/api-keys/${id}/rotate`, { method: "POST" }),
+  );
+  if (!rotated) throw new ApiError(500, "API key rotate returned an unexpected shape");
+  return rotated;
+}
+
 export { errorMessage };

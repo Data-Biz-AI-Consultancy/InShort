@@ -100,7 +100,7 @@ On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com
 | --- | --- |
 | `sources` | `name`, `feed_url` (unique), `priority` (`high` or `normal`), `enabled`, `ingest_status` (`pending`, `fetching`, `ready`, `failed`), `last_fetch_at`, `freshness_note` |
 | `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`noise` / `signal` / `gold` / null), `preference_at`, Hermes `ai_score` (0..1, nullable), `ai_scored_at` |
-| `api_keys` | Optional `name` (label), `prefix` (first chars of plaintext), `key_hash` (SHA-256 hex), `created_at`, `revoked_at` (nullable soft-revoke). Full token returned only on create. |
+| `api_keys` | Optional `name` (label), `prefix` (first chars of plaintext), `key_hash` (SHA-256 hex), `created_at`, `revoked_at` (nullable soft-revoke). Full token returned only on create or rotate. |
 
 Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `overview`, `source_kind`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
@@ -110,6 +110,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 
 - `GET /api/api-keys` → `{id, name, prefix, created_at, revoked_at}[]` (never plaintext)
 - `POST /api/api-keys` `{name?}` → same fields + `token` (full, once)
+- `POST /api/api-keys/{id}/rotate` → same fields + `token` (full, once); keeps `id`/`name`; old secret stops matching
 - `DELETE /api/api-keys/{id}` → soft-revoke → 204
 - `GET /api/sources` → sources with `ingest_status`
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)

@@ -7,6 +7,7 @@ import {
   errorMessage,
   listApiKeys,
   revokeApiKey,
+  rotateApiKey,
   testOllamaApiKey,
 } from "@/lib/api";
 import { formatPublished } from "@/lib/format";
@@ -154,6 +155,29 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
     }
   }
 
+  async function onRotate(id: number) {
+    if (
+      !window.confirm(
+        "Rotate this API key? The current token stops working immediately. You'll get a new token to copy once.",
+      )
+    ) {
+      return;
+    }
+    setKeysBusy(true);
+    setCopyNote("");
+    try {
+      const rotated = await rotateApiKey(id);
+      setRevealedToken(rotated.token);
+      await loadKeys();
+      setFlash(true);
+      setStatus("API key rotated — copy the new token now; it will not be shown again");
+    } catch (error) {
+      setStatus(errorMessage(error, "Could not rotate API key"));
+    } finally {
+      setKeysBusy(false);
+    }
+  }
+
   const activeKeys = keys.filter((key) => !key.revoked_at);
   const revokedKeys = keys.filter((key) => key.revoked_at);
 
@@ -225,7 +249,7 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
         <h2>Agent API keys</h2>
         <p className="meta">
           Mint a Bearer token for Hermes or the CLI. The full token is shown once; only a prefix is
-          stored for reference. Revoke anytime.
+          stored for reference. Rotate to reissue the same labeled key, or revoke anytime.
         </p>
 
         <form className="stack" onSubmit={(event) => void onGenerateKey(event)}>
@@ -293,14 +317,24 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
                   </td>
                   <td className="meta">{formatPublished(key.created_at || null)}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      disabled={keysBusy}
-                      onClick={() => void onRevoke(key.id)}
-                    >
-                      Revoke
-                    </button>
+                    <div className="table-actions">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={keysBusy}
+                        onClick={() => void onRotate(key.id)}
+                      >
+                        Rotate
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        disabled={keysBusy}
+                        onClick={() => void onRevoke(key.id)}
+                      >
+                        Revoke
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

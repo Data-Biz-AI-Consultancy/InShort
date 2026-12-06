@@ -114,6 +114,7 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 
 - `GET /api/api-keys` — list keys: `id`, `name`, `prefix`, `created_at`, `revoked_at` (never plaintext)
 - `POST /api/api-keys` — optional `{name?}` → create; response includes full `token` **once**
+- `POST /api/api-keys/{id}/rotate` — reissue secret for an active key (same `id`/`name`); previous token stops matching; full `token` **once**
 - `DELETE /api/api-keys/{id}` — soft-revoke (`revoked_at`); revoked hashes stop matching
 - `GET /api/sources` — `ingest_status`: `pending` | `fetching` | `ready` | `failed`
 - `POST /api/sources` — add a feed `{name, feed_url, priority?, enabled?}` → 201; duplicate `feed_url` → 409

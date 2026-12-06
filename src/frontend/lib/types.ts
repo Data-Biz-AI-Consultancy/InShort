@@ -138,7 +138,7 @@ export type ApiKey = {
   revoked_at: string | null;
 };
 
-/** POST /api/api-keys response — full token only on create. */
+/** POST /api/api-keys or …/rotate response — full token only on that response. */
 export type ApiKeyCreated = ApiKey & {
   token: string;
 };

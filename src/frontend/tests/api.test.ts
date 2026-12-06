@@ -186,8 +186,18 @@ describe("lib/api request helpers", () => {
           token: "xyz98765-full-token-once",
         }),
       )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: 2,
+          name: "agent",
+          prefix: "rot98765",
+          created_at: "2026-03-02T12:00:00Z",
+          revoked_at: null,
+          token: "rot98765-rotated-once",
+        }),
+      )
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
-    const { listApiKeys, createApiKey, revokeApiKey } = await import("@/lib/api");
+    const { listApiKeys, createApiKey, rotateApiKey, revokeApiKey } = await import("@/lib/api");
     await expect(listApiKeys()).resolves.toEqual([
       {
         id: 1,
@@ -208,9 +218,16 @@ describe("lib/api request helpers", () => {
       method: "POST",
       body: JSON.stringify({ name: "agent" }),
     });
+    await expect(rotateApiKey(2)).resolves.toMatchObject({
+      id: 2,
+      token: "rot98765-rotated-once",
+      prefix: "rot98765",
+    });
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("/bff/api/api-keys/2/rotate");
+    expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: "POST" });
     await expect(revokeApiKey(2)).resolves.toBeUndefined();
-    expect(fetchMock.mock.calls[2]?.[0]).toBe("/bff/api/api-keys/2");
-    expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: "DELETE" });
+    expect(fetchMock.mock.calls[3]?.[0]).toBe("/bff/api/api-keys/2");
+    expect(fetchMock.mock.calls[3]?.[1]).toMatchObject({ method: "DELETE" });
   });
 
   it("omits empty name on API key create", async () => {
