@@ -1,7 +1,7 @@
 """RSS refresh and manual URL capture."""
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_session, get_session_factory
@@ -18,7 +18,10 @@ router = APIRouter(prefix="/api/ingest", tags=["ingest"])
 
 
 class UrlIn(BaseModel):
-    url: str
+    url: str = Field(
+        description="Single article page URL (not an RSS feed).",
+        examples=["https://jimmypang.substack.com/p/your-ai-strategy-has-a-documentation"],
+    )
 
 
 def _run_refresh(source_ids: list[int]) -> None:
@@ -29,7 +32,16 @@ def _run_refresh(source_ids: list[int]) -> None:
         session.close()
 
 
-@router.post("/refresh")
+@router.post(
+    "/refresh",
+    summary="Refresh all enabled RSS sources",
+    description=(
+        "Non-blocking. Marks enabled sources `fetching`, returns the sources list, "
+        "and finishes in the background. Poll `GET /api/sources` until statuses are "
+        "`ready` or `failed`. Use this for Substack/RSS feeds — not `POST /api/ingest/url`. "
+        "Verified seed feeds are inserted only when the sources table is empty."
+    ),
+)
 def refresh(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
@@ -40,7 +52,14 @@ def refresh(
     return {"sources": list_sources(session)}
 
 
-@router.post("/url")
+@router.post(
+    "/url",
+    summary="Ingest one article URL",
+    description=(
+        "Fetch and store a single page. Do not pass an RSS feed URL here; "
+        "add a source + `POST /api/ingest/refresh` instead."
+    ),
+)
 def submit_url(payload: UrlIn, session: Session = Depends(get_session)) -> dict:
     try:
         article, created = ingest_url(session, payload.url)
