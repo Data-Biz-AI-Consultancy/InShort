@@ -107,15 +107,26 @@ jobs:
             ./ "${TARGET}"
 
           # TLS when host .env has a non-empty INSHORT_DOMAIN; otherwise HTTP on :8010.
-          ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && \
+          # UI_BASIC_* are required for Caddy (compose :?); preflight so missing vars fail loudly
+          # instead of compose error + a misleading "health check failed" fall-through.
+          ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && set -euo pipefail && \
             DOMAIN=\$(grep -E '^INSHORT_DOMAIN=' .env 2>/dev/null | cut -d= -f2- | tr -d '\"' | tr -d \"'\" || true); \
             if [ -n \"\${DOMAIN}\" ] && [ \"\${DOMAIN}\" != 'inshort.example.com' ]; then \
+              for var in UI_BASIC_USER UI_BASIC_PASSWORD_HASH; do \
+                val=\$(grep -E \"^\${var}=\" .env 2>/dev/null | cut -d= -f2- | tr -d '\"' | tr -d \"'\" || true); \
+                if [ -z \"\${val}\" ]; then \
+                  echo \"TLS deploy requires \${var} in host .env (see .env.production.example).\" >&2; \
+                  echo \"Hash: docker run --rm caddy:2.10.2 caddy hash-password --plaintext '…' (escape \\\$ as \\\$\\\$ in Compose .env).\" >&2; \
+                  exit 1; \
+                fi; \
+              done; \
               docker compose -f docker-compose.prod.yml --profile tls up -d --build --force-recreate api web caddy; \
             else \
               docker compose -f docker-compose.prod.yml up -d --build --force-recreate api; \
-            fi && \
+            fi; \
             for i in 1 2 3 4 5 6 7 8 9 10; do \
-              curl -fsS http://127.0.0.1:8010/health && exit 0; \
+              if curl -fsS http://127.0.0.1:8010/health; then exit 0; fi; \
               sleep 2; \
             done; \
-            echo 'health check failed' >&2; exit 1"
+            echo 'health check failed after compose up' >&2; \
+            exit 1"
