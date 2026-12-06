@@ -69,3 +69,18 @@ curl https://inshort.example.com/health
 - Base URL: `http://YOUR_IP:8010` or `https://INSHORT_DOMAIN`
 - Header: `Authorization: Bearer <API_TOKEN>`
 - Loop: add source → refresh → poll sources → list/patch articles (see `/docs`)
+
+## 8. Release pipeline deploy (GitHub Actions)
+
+The manual [Release](../.github/workflows/release.yml) workflow deploys `main` to this host after a successful (non–dry-run) semantic-release, unless `skip_deploy` is set.
+
+Repo **Actions secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Required | Notes |
+| --- | --- | --- |
+| `HETZNER_HOST` | yes | Public IPv4 (or hostname) |
+| `HETZNER_SSH_PRIVATE_KEY` | yes | Private key whose public half is in `authorized_keys` on the server |
+| `HETZNER_SSH_USER` | no | Defaults to `root` |
+| `HETZNER_DEPLOY_PATH` | no | Defaults to `/opt/InShort` |
+
+The job rsyncs the repo (never `.env`) and runs `docker compose -f docker-compose.prod.yml up -d --build --force-recreate api`, then checks `http://127.0.0.1:8010/health`.
