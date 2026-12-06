@@ -7,7 +7,7 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 | Piece | Role |
 | --- | --- |
 | Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs `docker compose up` for **api** + **postgres** |
-| Database | Postgres database name **`InShort`** (case-preserving); tables: `sources`, `articles` only |
+| Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles` only |
 | Bearer token | `Authorization: Bearer <API_TOKEN>` on every `/api/*` route; `GET /health` stays open |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
@@ -47,13 +47,13 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8010
 ```
 
-`GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates `sources` and `articles` only.
+`GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates schema `InShort` with `sources` and `articles` only.
 
-Local credentials: user `inshort`, password `inshort`, database `InShort`, port `5432`.
+Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`.
 
 ## Layout
 
-- [src/backend/app/models.py](src/backend/app/models.py) — `sources`, `articles`
+- [src/backend/app/models.py](src/backend/app/models.py) — schema `InShort`: `sources`, `articles`
 - [src/backend/app/main.py](src/backend/app/main.py) — health + agent API
 - [src/backend/app/cli.py](src/backend/app/cli.py) — HTTP CLI
 - [src/backend/app/feeds.py](src/backend/app/feeds.py) — verified feed seed

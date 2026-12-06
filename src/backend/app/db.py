@@ -2,11 +2,11 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_config
-from app.models import Base
+from app.models import APP_SCHEMA, Base
 
 _engine = None
 _session_factory: sessionmaker[Session] | None = None
@@ -39,5 +39,7 @@ def get_session() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    get_engine()
-    Base.metadata.create_all(bind=get_engine())
+    engine = get_engine()
+    with engine.begin() as connection:
+        connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{APP_SCHEMA}"'))
+    Base.metadata.create_all(bind=engine)

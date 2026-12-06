@@ -4,6 +4,8 @@ This database is the tenant. A later multi-user deployment adds another database
 per user. Do not add user_id, an accounts table, row-level security, or tenant
 columns.
 
+Tables and enums live in the ``InShort`` schema (not ``public``).
+
 Plain Postgres only. Do not store embeddings or enable pgvector.
 """
 
@@ -15,15 +17,19 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    MetaData,
     Text,
     func,
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+# Quoted identifier in Postgres; SQLAlchemy emits "InShort".
+APP_SCHEMA = "InShort"
+
 
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(schema=APP_SCHEMA)
 
 
 class SourcePriority(enum.Enum):
@@ -53,6 +59,7 @@ def _pg_enum(enum_cls: type[enum.Enum], name: str) -> Enum:
     return Enum(
         enum_cls,
         name=name,
+        schema=APP_SCHEMA,
         values_callable=lambda members: [member.value for member in members],
     )
 
@@ -104,7 +111,7 @@ class Article(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     source_id: Mapped[int | None] = mapped_column(
-        ForeignKey("sources.id", ondelete="SET NULL"),
+        ForeignKey(f"{APP_SCHEMA}.sources.id", ondelete="SET NULL"),
         index=True,
     )
     canonical_url: Mapped[str] = mapped_column(Text, unique=True)

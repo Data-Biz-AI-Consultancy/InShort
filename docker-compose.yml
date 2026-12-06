@@ -7,7 +7,7 @@ name: inshort
 
 services:
   postgres:
-    container_name: InShort-postgres
+    container_name: postgres
     image: postgres:18.6
     command:
       [
@@ -28,7 +28,7 @@ services:
       - inshort_postgres:/var/lib/postgresql
 
   api:
-    container_name: InShort
+    container_name: api
     build: .
     ports:
       - "8010:8010"

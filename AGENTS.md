@@ -4,7 +4,7 @@ Vibe-coding rules for the InShort personal pilot. Keep this file and [the pilot 
 
 ## Scope
 
-Agent-first newsletter ingest: Hermes agents and [src/backend/app/cli.py](src/backend/app/cli.py) against Postgres + FastAPI. Schema is **`sources` + `articles` only** in database **`InShort`**.
+Agent-first newsletter ingest: Hermes agents and [src/backend/app/cli.py](src/backend/app/cli.py) against Postgres + FastAPI. Database **`InShort`**, Postgres schema **`InShort`** (not `public`), tables **`sources` + `articles` only**.
 
 The online MVP is one Hetzner **CAX11** (Ubuntu ARM64) running api + Postgres with bearer-token `/api/*`. That is not multi-user auth or a multi-tenant product API.
 
