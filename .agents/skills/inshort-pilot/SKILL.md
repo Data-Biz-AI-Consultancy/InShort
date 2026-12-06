@@ -93,4 +93,6 @@ pytest
 
 Pull requests and pushes to `main` run [.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
 
+**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; do not auto-publish on push.
+
 When the schema or run steps change, update this skill and [README.md](../../../README.md) together. Text files end with exactly one newline.

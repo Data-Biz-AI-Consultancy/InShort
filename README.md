@@ -88,3 +88,5 @@ pytest
 ```
 
 Pull requests and pushes to `main` run the same suite in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone.

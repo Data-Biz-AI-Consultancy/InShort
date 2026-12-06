@@ -1,0 +1,21 @@
+{
+  "name": "inshort",
+  "private": true,
+  "version": "0.0.0-development",
+  "description": "InShort agent-first newsletter ingest API",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Data-Biz-AI-Consultancy/InShort.git"
+  },
+  "engines": {
+    "node": ">=20.8.1"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "6.0.3",
+    "@semantic-release/commit-analyzer": "13.0.1",
+    "@semantic-release/git": "10.0.1",
+    "@semantic-release/github": "11.0.6",
+    "@semantic-release/release-notes-generator": "14.1.1",
+    "semantic-release": "24.2.9"
+  }
+}
