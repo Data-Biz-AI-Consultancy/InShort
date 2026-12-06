@@ -2,11 +2,11 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_config
-from app.models import APP_SCHEMA, Base
+from app.models import APP_SCHEMA, Base, Preference
 
 _engine = None
 _session_factory: sessionmaker[Session] | None = None
@@ -38,6 +38,21 @@ def get_session() -> Generator[Session, None, None]:
         session.close()
 
 
+def ensure_preference_enum(connection: Connection) -> None:
+    """Add any Preference values missing from an existing Postgres enum.
+
+    ``create_all`` leaves existing enum types unchanged, so upgraded DBs and
+    restored prod dumps (pre-``gold``) need an explicit ``ALTER TYPE``.
+    """
+    for value in (member.value for member in Preference):
+        connection.execute(
+            text(
+                f'ALTER TYPE "{APP_SCHEMA}".article_preference '
+                f"ADD VALUE IF NOT EXISTS '{value}'"
+            )
+        )
+
+
 def init_db() -> None:
     """Ensure app schema exists, drop leftover public, create tables."""
     engine = get_engine()
@@ -46,11 +61,5 @@ def init_db() -> None:
         # Postgres always seeds "public"; we do not use it.
         connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
     Base.metadata.create_all(bind=engine)
-    # create_all does not alter existing enums; add gold for upgraded pilots.
     with engine.begin() as connection:
-        connection.execute(
-            text(
-                f'ALTER TYPE "{APP_SCHEMA}".article_preference '
-                "ADD VALUE IF NOT EXISTS 'gold'"
-            )
-        )
+        ensure_preference_enum(connection)

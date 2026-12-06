@@ -123,14 +123,20 @@ docker exec \
   <"$DUMP_FILE"
 
 # Schema dump does not set database search_path; match compose init / app expectation.
+# Also sync preference enum labels the app expects (create_all / API lifespan will
+# not re-run after a restore while the api container stays up).
 docker exec \
   -e PGPASSWORD="$LOCAL_PGPASSWORD" \
   "$LOCAL_CONTAINER" \
   psql -U "$LOCAL_PGUSER" -d "$LOCAL_PGDATABASE" -v ON_ERROR_STOP=1 \
   -c 'ALTER DATABASE "InShort" SET search_path TO "InShort";' \
-  -c 'ALTER SCHEMA "InShort" OWNER TO CURRENT_USER;'
+  -c 'ALTER SCHEMA "InShort" OWNER TO CURRENT_USER;' \
+  -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''not_useful'\'';' \
+  -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''useful'\'';' \
+  -c 'ALTER TYPE "InShort".article_preference ADD VALUE IF NOT EXISTS '\''gold'\'';'
 
 echo "Done. Local \"InShort\".sources / \"InShort\".articles now match production."
+echo "Tip: restart api if it was already running (docker compose restart api) so pools refresh."
 if [[ "$KEEP_DUMP" -eq 1 ]]; then
   echo "Dump kept at: $DUMP_FILE"
 fi

@@ -50,7 +50,7 @@ uvicorn app.main:app --reload --port 8010
 
 ### Clone prod → local DB
 
-Prod Postgres is not published. With local `postgres` up: `export HETZNER_HOST=…` (or `INSHORT_SSH_HOST`) then [scripts/db-clone-from-prod](../../../scripts/db-clone-from-prod) (`-y` skips the overwrite prompt). Optional `HETZNER_SSH_USER` / `HETZNER_DEPLOY_PATH` / `HETZNER_SSH_IDENTITY`. Overwrites local schema `InShort`; do not commit dumps.
+Prod Postgres is not published. With local `postgres` up: `export HETZNER_HOST=…` (or `INSHORT_SSH_HOST`) then [scripts/db-clone-from-prod](../../../scripts/db-clone-from-prod) (`-y` skips the overwrite prompt). Optional `HETZNER_SSH_USER` / `HETZNER_DEPLOY_PATH` / `HETZNER_SSH_IDENTITY`. Overwrites local schema `InShort` and syncs preference enum labels (`gold` included); do not commit dumps.
 
 ### Optional UI
 
