@@ -3,36 +3,85 @@
 from datetime import datetime, timezone
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.capture import CaptureAssessment, assess_capture, freshness_warning
+from app.errors import ConflictError, ConfigError, NotFoundError
 from app.extract import canonical_url, extract_text, fetch_bytes, fetch_page, page_facts
 from app.feed_parse import parse_feed
 from app.feeds import ROUNDUP_FEED_URLS, SEED_SOURCES
-from app.models import Article, CaptureStatus, IngestStatus, Source
+from app.models import Article, CaptureStatus, IngestStatus, Source, SourcePriority
 from app.serialize import iso
 
 
 def ensure_seed(session: Session) -> None:
+    """Insert verified seeds only when the sources table is empty.
+
+    Agents own the list after bootstrap; refresh must not resurrect deletes.
+    """
+    count = session.scalar(select(func.count()).select_from(Source)) or 0
+    if count > 0:
+        return
     for seed in SEED_SOURCES:
-        existing = session.scalar(select(Source).where(Source.feed_url == seed.feed_url))
-        if existing is None:
-            session.add(
-                Source(
-                    name=seed.name,
-                    feed_url=seed.feed_url,
-                    priority=seed.priority,
-                    enabled=True,
-                    ingest_status=IngestStatus.pending,
-                )
+        session.add(
+            Source(
+                name=seed.name,
+                feed_url=seed.feed_url,
+                priority=seed.priority,
+                enabled=True,
+                ingest_status=IngestStatus.pending,
             )
+        )
     session.commit()
 
 
 def list_sources(session: Session) -> list[dict]:
     sources = session.scalars(select(Source).order_by(Source.id)).all()
     return [source_dict(source) for source in sources]
+
+
+def add_source(
+    session: Session,
+    *,
+    name: str,
+    feed_url: str,
+    priority: SourcePriority | str = SourcePriority.normal,
+    enabled: bool = True,
+) -> dict:
+    clean_name = (name or "").strip()
+    clean_url = (feed_url or "").strip()
+    if not clean_name:
+        raise ConfigError("name is required.")
+    if not clean_url:
+        raise ConfigError("feed_url is required.")
+    if session.scalar(select(Source.id).where(Source.feed_url == clean_url)) is not None:
+        raise ConflictError("A source with this feed_url already exists.")
+    if isinstance(priority, str):
+        try:
+            priority = SourcePriority(priority)
+        except ValueError as exc:
+            raise ConfigError("priority must be high or normal.") from exc
+    source = Source(
+        name=clean_name,
+        feed_url=clean_url,
+        priority=priority,
+        enabled=enabled,
+        ingest_status=IngestStatus.pending,
+    )
+    session.add(source)
+    session.commit()
+    session.refresh(source)
+    return source_dict(source)
+
+
+def delete_source(session: Session, source_id: int) -> None:
+    source = session.get(Source, source_id)
+    if source is None:
+        raise NotFoundError("Source not found.")
+    session.delete(source)
+    session.commit()
+
 
 
 def source_dict(source: Source) -> dict:

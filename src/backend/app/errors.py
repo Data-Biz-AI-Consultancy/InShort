@@ -9,5 +9,5 @@ class ConfigError(Exception):
     pass
 
 
-class UpstreamError(Exception):
+class ConflictError(Exception):
     pass

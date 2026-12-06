@@ -23,9 +23,10 @@ def test_article_list_item_includes_preference_fields():
         preference_at=datetime(2026, 12, 6, tzinfo=timezone.utc),
     )
     source = SimpleNamespace(name="Datapreneur", priority="high")
-    row = article_list_item(article, source, None)
+    row = article_list_item(article, source)
     assert row["preference"] == "useful"
     assert row["preference_at"] == "2026-12-06T00:00:00+00:00"
+    assert "summary" not in row
 
 
 def test_export_rows_include_ingest_and_preference():

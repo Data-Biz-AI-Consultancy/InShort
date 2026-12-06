@@ -1,8 +1,10 @@
 """InShort API.
 
-Startup creates tables and the singleton settings row. Reading routes live in
-app.routes. Refresh is a request, not a scheduler. Primary clients are agents
-and the thin CLI; Bearer API_TOKEN protects /api/* when set.
+Startup creates tables. Reading routes live in app.routes. Refresh is a
+request, not a scheduler. Primary clients are agents and the thin CLI; Bearer
+API_TOKEN protects /api/* when set.
+
+Schema is sources + articles only.
 """
 
 from contextlib import asynccontextmanager
@@ -17,8 +19,22 @@ from app.db import get_engine, init_db
 from app.routes.articles import router as articles_router
 from app.routes.export import router as export_router
 from app.routes.ingest import router as ingest_router
-from app.routes.settings import router as settings_router
 from app.routes.sources import router as sources_router
+
+API_DESCRIPTION = """
+Agent-first newsletter ingest API (Hermes / HTTP clients).
+
+## Typical agent loop
+1. `POST /api/sources` — add an RSS feed (`feed_url`, e.g. `https://….substack.com/feed`)
+2. `POST /api/ingest/refresh` — start non-blocking fetch for all enabled sources
+3. Poll `GET /api/sources` until each `ingest_status` is `ready` or `failed`
+4. `GET /api/articles` — read the queue (`?preference=none` for unrated)
+5. `PATCH /api/articles/{id}` — set **preference** / triage flags (see **articles** tag)
+
+## Auth
+When `API_TOKEN` is set, send `Authorization: Bearer <token>` on `/api/*`.
+`GET /health`, `/docs`, and `/openapi.json` stay open.
+"""
 
 
 @asynccontextmanager
@@ -27,7 +43,12 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="InShort", lifespan=lifespan)
+app = FastAPI(
+    title="InShort",
+    description=API_DESCRIPTION,
+    version="0.2.0",
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_config().cors_origins(),
@@ -40,12 +61,12 @@ api_deps = [Depends(require_api_token)]
 app.include_router(ingest_router, dependencies=api_deps)
 app.include_router(sources_router, dependencies=api_deps)
 app.include_router(articles_router, dependencies=api_deps)
-app.include_router(settings_router, dependencies=api_deps)
 app.include_router(export_router, dependencies=api_deps)
 
 
-@app.get("/health")
+@app.get("/health", summary="Health check", tags=["health"])
 def health() -> dict[str, str]:
+    """Returns `{"status":"ok"}` when Postgres accepts connections."""
     with get_engine().connect() as connection:
         connection.execute(text("SELECT 1"))
     return {"status": "ok"}

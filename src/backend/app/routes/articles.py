@@ -1,122 +1,151 @@
-"""Queue, workspace actions, and article chat."""
+"""Article queue and triage."""
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.errors import ConfigError, NotFoundError, UpstreamError
+from app.errors import ConfigError, NotFoundError
 from app.models import Preference
-from app.reading import (
-    add_message,
-    article_detail,
-    generate_draft,
-    list_articles,
-    list_messages,
-    patch_article,
-    put_note,
-    save_notion,
-    summarize_article,
-    update_draft,
-)
+from app.reading import article_detail, list_articles, patch_article
 
 router = APIRouter(prefix="/api/articles", tags=["articles"])
 
 
 class ArticlePatch(BaseModel):
-    opened: bool | None = None
-    skipped: bool | None = None
-    save_worthy: bool | None = None
-    share_worthy: bool | None = None
-    preference: Preference | None = None
+    """Partial update of per-article agent/user state.
+
+    Omit a field to leave it unchanged. Send JSON ``null`` for ``preference``
+    to clear both ``preference`` and ``preference_at``.
+    """
+
+    opened: bool | None = Field(
+        default=None,
+        description="Whether the article was opened/read.",
+        examples=[True],
+    )
+    skipped: bool | None = Field(
+        default=None,
+        description="Whether the article was skipped in the queue.",
+        examples=[False],
+    )
+    save_worthy: bool | None = Field(
+        default=None,
+        description="Whether the article is worth saving for later.",
+        examples=[True],
+    )
+    share_worthy: bool | None = Field(
+        default=None,
+        description="Whether the article is worth sharing or drafting from.",
+        examples=[False],
+    )
+    preference: Preference | None = Field(
+        default=None,
+        description=(
+            "Agent preference label: `useful` or `not_useful`. "
+            "Send `null` to clear preference and preference_at. "
+            "Omit the field to leave preference unchanged."
+        ),
+        examples=["useful"],
+    )
 
 
-class NoteIn(BaseModel):
-    body: str
-
-
-class MessageIn(BaseModel):
-    content: str
-
-
-class DraftIn(BaseModel):
-    body: str
-
-
-@router.get("")
+@router.get(
+    "",
+    summary="List articles",
+    description=(
+        "Return the reading queue for agents. "
+        "Optional `preference` filter: `useful`, `not_useful`, or `none` "
+        "(only articles with no preference set). "
+        "Each item includes triage flags and preference state."
+    ),
+)
 def get_articles(
-    preference: Literal["useful", "not_useful", "none"] | None = Query(default=None),
+    preference: Literal["useful", "not_useful", "none"] | None = Query(
+        default=None,
+        description=(
+            "Filter by preference state. "
+            "`none` = preference is null (not yet rated)."
+        ),
+        examples=["useful"],
+    ),
     session: Session = Depends(get_session),
 ) -> list[dict]:
     return _call(lambda: list_articles(session, preference=preference))
 
 
-@router.get("/{article_id}")
-def get_article(article_id: int, session: Session = Depends(get_session)) -> dict:
+@router.get(
+    "/{article_id}",
+    summary="Get article detail",
+    description=(
+        "Full article for agents: list fields plus `canonical_url`, `author`, "
+        "and `extracted_text`, including current triage flags and preference."
+    ),
+)
+def get_article(
+    article_id: int = Path(description="Article id from GET /api/articles."),
+    session: Session = Depends(get_session),
+) -> dict:
     return _call(lambda: article_detail(session, article_id))
 
 
-@router.patch("/{article_id}")
+@router.patch(
+    "/{article_id}",
+    summary="Update article state (preference + triage flags)",
+    description=(
+        "Agent endpoint to update per-article state.\n\n"
+        "**Preference (primary agent signal)**\n"
+        "- `preference`: `useful` | `not_useful` | `null` (clear)\n"
+        "- Setting a non-null preference also sets `preference_at` to now (UTC).\n"
+        "- Clearing with `null` clears both `preference` and `preference_at`.\n\n"
+        "**Independent triage flags** (booleans; do not collapse into one status)\n"
+        "- `opened`, `skipped`, `save_worthy`, `share_worthy`\n\n"
+        "Only fields present in the JSON body are updated. "
+        "Returns the full article detail after the patch.\n\n"
+        "**Examples for agents**\n"
+        "- Mark useful: `{\"preference\": \"useful\"}`\n"
+        "- Mark not useful and skip: `{\"preference\": \"not_useful\", \"skipped\": true}`\n"
+        "- Clear preference: `{\"preference\": null}`\n"
+        "- Opened only: `{\"opened\": true}`"
+    ),
+    responses={
+        200: {
+            "description": "Updated article detail including preference and flags.",
+        },
+        400: {"description": "Invalid preference or patch payload."},
+        404: {"description": "Article not found."},
+    },
+)
 def patch_flags(
-    article_id: int,
-    payload: ArticlePatch,
+    article_id: int = Path(description="Article id to update."),
+    payload: ArticlePatch = Body(
+        openapi_examples={
+            "mark_useful": {
+                "summary": "Mark article useful",
+                "description": "Primary agent preference signal.",
+                "value": {"preference": "useful"},
+            },
+            "mark_not_useful_and_skip": {
+                "summary": "Mark not useful and skip",
+                "value": {"preference": "not_useful", "skipped": True},
+            },
+            "clear_preference": {
+                "summary": "Clear preference",
+                "description": "JSON null clears preference and preference_at.",
+                "value": {"preference": None},
+            },
+            "triage_opened_save": {
+                "summary": "Opened + save worthy",
+                "value": {"opened": True, "save_worthy": True},
+            },
+        },
+    ),
     session: Session = Depends(get_session),
 ) -> dict:
     fields = payload.model_dump(exclude_unset=True)
     return _call(lambda: patch_article(session, article_id, fields))
-
-
-@router.post("/{article_id}/summarize")
-def summarize(article_id: int, session: Session = Depends(get_session)) -> dict:
-    return _call(lambda: summarize_article(session, article_id))
-
-
-@router.put("/{article_id}/notes")
-def notes(
-    article_id: int,
-    payload: NoteIn,
-    session: Session = Depends(get_session),
-) -> dict:
-    return _call(lambda: put_note(session, article_id, payload.body))
-
-
-@router.get("/{article_id}/messages")
-def messages(article_id: int, session: Session = Depends(get_session)) -> list[dict]:
-    return _call(lambda: list_messages(session, article_id))
-
-
-@router.post("/{article_id}/messages")
-def post_message(
-    article_id: int,
-    payload: MessageIn,
-    session: Session = Depends(get_session),
-) -> dict:
-    return _call(lambda: add_message(session, article_id, payload.content))
-
-
-@router.post("/{article_id}/draft")
-def draft(article_id: int, session: Session = Depends(get_session)) -> dict:
-    return _call(lambda: generate_draft(session, article_id))
-
-
-@router.put("/{article_id}/draft")
-def put_draft(
-    article_id: int,
-    payload: DraftIn,
-    session: Session = Depends(get_session),
-) -> dict:
-    return _call(lambda: update_draft(session, article_id, payload.body))
-
-
-@router.post("/{article_id}/notion")
-def notion(article_id: int, session: Session = Depends(get_session)):
-    saved = _call(lambda: save_notion(session, article_id))
-    if saved["status"] != "success":
-        return JSONResponse(status_code=502, content=saved)
-    return saved
 
 
 def _call(fn):
@@ -126,5 +155,3 @@ def _call(fn):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ConfigError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except UpstreamError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc

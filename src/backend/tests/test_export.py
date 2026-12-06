@@ -1,11 +1,11 @@
-"""Export keeps user notes off the source text."""
+"""Export contains only sources and articles."""
 
 from types import SimpleNamespace
 
-from app.export_data import article_row, assemble_export, text_row
+from app.export_data import article_row, assemble_export
 
 
-def test_export_user_notes_stay_distinct_from_source_text():
+def test_export_is_sources_and_articles_only():
     article = SimpleNamespace(
         id=1,
         source_id=None,
@@ -23,41 +23,9 @@ def test_export_user_notes_stay_distinct_from_source_text():
         preference=None,
         preference_at=None,
     )
-    note = SimpleNamespace(
-        id=3,
-        article_id=1,
-        body="I would not cite this without the paid-cohort limit.",
-        origin="user",
-        created_at=None,
-    )
-    summary = SimpleNamespace(
-        id=2,
-        article_id=1,
-        body="Summary: the result was limited to the paid cohort.",
-        origin="ai",
-        created_at=None,
-    )
     document = assemble_export(
         sources=[],
         articles=[article_row(article)],
-        summaries=[text_row(summary)],
-        notes=[text_row(note)],
-        messages=[],
-        drafts=[],
-        notion_saves=[],
     )
-    assert document["notes"][0]["origin"] == "user"
-    assert document["notes"][0]["body"] == note.body
+    assert set(document) == {"sources", "articles"}
     assert document["articles"][0]["extracted_text"] == article.extracted_text
-    assert note.body not in document["articles"][0]["extracted_text"]
-    assert document["summaries"][0]["origin"] == "ai"
-    assert document["summaries"][0]["body"] != note.body
-    assert set(document) == {
-        "sources",
-        "articles",
-        "summaries",
-        "notes",
-        "messages",
-        "drafts",
-        "notion_saves",
-    }

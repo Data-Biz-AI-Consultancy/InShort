@@ -2,11 +2,11 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_config
-from app.models import Base, Settings
+from app.models import APP_SCHEMA, Base
 
 _engine = None
 _session_factory: sessionmaker[Session] | None = None
@@ -39,12 +39,10 @@ def get_session() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    get_engine()
-    Base.metadata.create_all(bind=get_engine())
-    session = get_session_factory()()
-    try:
-        if session.get(Settings, 1) is None:
-            session.add(Settings(id=1))
-            session.commit()
-    finally:
-        session.close()
+    """Ensure app schema exists, drop leftover public, create tables."""
+    engine = get_engine()
+    with engine.begin() as connection:
+        connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{APP_SCHEMA}"'))
+        # Postgres always seeds "public"; we do not use it.
+        connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+    Base.metadata.create_all(bind=engine)

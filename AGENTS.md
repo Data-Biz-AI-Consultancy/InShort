@@ -4,21 +4,21 @@ Vibe-coding rules for the InShort personal pilot. Keep this file and [the pilot 
 
 ## Scope
 
-This prototype is one local user and one Postgres database. Prove the reading loop later: find an article, add personal thinking, save it or prepare a shareable draft.
+Agent-first newsletter ingest: Hermes agents and [src/backend/app/cli.py](src/backend/app/cli.py) against Postgres + FastAPI. Database **`InShort`**, Postgres schema **`InShort`** (not `public`), tables **`sources` + `articles` only**.
 
-The **agent-first online MVP** is still one database per tenant: a single Hetzner **CAX11** (Ubuntu ARM64) runs api + Postgres, exposes bearer-token `/api/*` for Hermes agents and [src/backend/app/cli.py](src/backend/app/cli.py), and keeps the Next.js UI optional. That is not multi-user auth or a multi-tenant product API.
+The online MVP is one Hetzner **CAX11** (Ubuntu ARM64) running api + Postgres with bearer-token `/api/*`. That is not multi-user auth or a multi-tenant product API.
 
-Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, or multi-user auth.
+Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, multi-user auth, Ollama/Notion tables, or the old reading-loop tables (`summaries`, `notes`, `messages`, `drafts`, `notion_saves`, `settings`) unless the product scope explicitly expands again.
 
 ## One database, one user
 
 The database is the tenant. A later user is another database, not a `user_id` column. Do not add an accounts table, row-level security, or tenant columns.
 
-Postgres is the official `postgres` image in [docker-compose.yml](docker-compose.yml). Embeddings and `pgvector` are off. A later retrieval feature can migrate this same database to the `pgvector` image and add vector columns.
+Postgres is the official `postgres` image in [docker-compose.yml](docker-compose.yml) with `POSTGRES_DB=InShort`. Embeddings and `pgvector` are off. After renaming the database or dropping tables, recreate the volume (`docker compose down -v`); `create_all` does not migrate or drop leftovers.
 
 ## Secrets
 
-`.env` is local only and must not be committed. [.env.example](.env.example) contains `DATABASE_URL` only. The compose password is a local development password that matches that example. Ollama and Notion credentials are entered in Settings and stored in the `settings` row. The online pilot’s `API_TOKEN` is server env only (or `INSHORT_API_TOKEN` / `API_TOKEN` for the CLI). Never hardcode API keys, tokens, or production credentials in code or docs.
+`.env` is local only and must not be committed. [.env.example](.env.example) has `DATABASE_URL`, `API_TOKEN`, and `ALLOWED_ORIGINS`. The compose password is a local development password that matches that example. The online pilot’s `API_TOKEN` is server env only. Never hardcode API keys, tokens, or production credentials in code or docs.
 
 ## Code
 

@@ -1,4 +1,4 @@
-"""Route paths the UI calls. Importing the app does not open Postgres."""
+"""Route paths agents and the CLI call. Importing the app does not open Postgres."""
 
 from app.main import app
 
@@ -7,18 +7,11 @@ EXPECTED = {
     ("POST", "/api/ingest/refresh"),
     ("POST", "/api/ingest/url"),
     ("GET", "/api/sources"),
+    ("POST", "/api/sources"),
+    ("DELETE", "/api/sources/{source_id}"),
     ("GET", "/api/articles"),
     ("GET", "/api/articles/{article_id}"),
     ("PATCH", "/api/articles/{article_id}"),
-    ("POST", "/api/articles/{article_id}/summarize"),
-    ("PUT", "/api/articles/{article_id}/notes"),
-    ("GET", "/api/articles/{article_id}/messages"),
-    ("POST", "/api/articles/{article_id}/messages"),
-    ("POST", "/api/articles/{article_id}/draft"),
-    ("PUT", "/api/articles/{article_id}/draft"),
-    ("POST", "/api/articles/{article_id}/notion"),
-    ("GET", "/api/settings"),
-    ("PUT", "/api/settings"),
     ("GET", "/api/export"),
 }
 
@@ -30,7 +23,7 @@ def _routes(routes) -> set[tuple[str, str]]:
         path = getattr(route, "path", None)
         if path:
             for method in methods:
-                if method in {"GET", "POST", "PUT", "PATCH"}:
+                if method in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
                     found.add((method, path))
         original = getattr(route, "original_router", None)
         if original is not None:
