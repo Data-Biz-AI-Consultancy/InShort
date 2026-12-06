@@ -38,7 +38,7 @@ Postgres is the official `postgres` image in [docker-compose.yml](docker-compose
 
 ## Clone prod DB → local
 
-Prod Postgres is not published; [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the pilot, runs `pg_dump` inside the remote `postgres` container (password from server `.env` / compose), then drops/recreates local schema `InShort` and restores. **Overwrites local sources + articles.** Requires local `docker compose` postgres up. Never commit dumps (`*.dump` / `tmp/` are gitignored).
+Prod Postgres is not published; [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the pilot, runs `pg_dump` inside the remote `postgres` container (password from server `.env` / compose), then drops/recreates local schema `InShort` and restores. After restore it syncs `article_preference` enum labels (e.g. `gold`) so triage works without restarting into a fresh volume. **Overwrites local sources + articles.** Requires local `docker compose` postgres up. Never commit dumps (`*.dump` / `tmp/` are gitignored).
 
 ```bash
 export HETZNER_HOST=your.pilot.ip   # or INSHORT_SSH_HOST

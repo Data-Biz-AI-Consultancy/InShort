@@ -71,7 +71,7 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 
 ### Clone production data into local Postgres
 
-Prod Postgres is not on a public port. [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the Hetzner pilot, dumps schema `InShort` via `docker compose exec` on the host, then restores into local compose (overwrites local data). Set `HETZNER_HOST` or `INSHORT_SSH_HOST`; optional user/path/identity match the deploy defaults in [deploy/hetzner.md](deploy/hetzner.md).
+Prod Postgres is not on a public port. [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the Hetzner pilot, dumps schema `InShort` via `docker compose exec` on the host, then restores into local compose (overwrites local data) and syncs preference enum labels such as `gold`. Set `HETZNER_HOST` or `INSHORT_SSH_HOST`; optional user/path/identity match the deploy defaults in [deploy/hetzner.md](deploy/hetzner.md).
 
 ```bash
 docker compose up -d postgres

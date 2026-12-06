@@ -1,5 +1,8 @@
 """App tables and enums are bound to the InShort schema."""
 
+from unittest.mock import MagicMock
+
+from app.db import ensure_preference_enum
 from app.models import (
     APP_SCHEMA,
     Article,
@@ -27,3 +30,15 @@ def test_preference_enum_has_gold_tier():
         "useful",
         "gold",
     ]
+
+
+def test_ensure_preference_enum_adds_all_labels():
+    connection = MagicMock()
+    ensure_preference_enum(connection)
+    sql = " ".join(
+        str(call.args[0]) for call in connection.execute.call_args_list
+    )
+    assert 'ALTER TYPE "InShort".article_preference' in sql
+    for value in ("not_useful", "useful", "gold"):
+        assert f"ADD VALUE IF NOT EXISTS '{value}'" in sql
+    assert connection.execute.call_count == len(Preference)
