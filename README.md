@@ -7,14 +7,14 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 | Piece | Role |
 | --- | --- |
 | Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs compose for **api** + **postgres** (+ **caddy** for TLS) |
-| Public URL | `https://<INSHORT_DOMAIN>` via Caddy; API on loopback `127.0.0.1:8010` |
+| Public URL | Pilot: `https://inshort.databizaitech.com` (Caddy); API on loopback `127.0.0.1:8010` |
 | Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles` only |
 | Bearer token | `Authorization: Bearer <API_TOKEN>` on every `/api/*` route; `GET /health` stays open (no error details) |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
 
-**Hetzner pilot:** see [deploy/hetzner.md](deploy/hetzner.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (`REQUIRE_API_TOKEN=1`, `EXPOSE_DOCS=0`, TLS profile by default). OpenAPI `/docs` is local/dev-only unless explicitly enabled.
+**Hetzner pilot:** see [deploy/hetzner.md](deploy/hetzner.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (`REQUIRE_API_TOKEN=1`, TLS profile, `EXPOSE_DOCS=1`). OpenAPI: [https://inshort.databizaitech.com/docs](https://inshort.databizaitech.com/docs).
 
 Outbound RSS/page fetches allow only public `http`/`https` targets (no private, link-local, or metadata addresses), re-check redirects, and cap response bodies.
 
@@ -34,7 +34,7 @@ python -m app.cli article 42
 python -m app.cli prefer 42 useful
 ```
 
-After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`. On the pilot, set `INSHORT_BASE_URL=https://<INSHORT_DOMAIN>`.
+After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`. On the pilot, set `INSHORT_BASE_URL=https://inshort.databizaitech.com`.
 
 ## Run locally
 

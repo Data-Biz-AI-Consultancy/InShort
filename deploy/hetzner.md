@@ -2,7 +2,7 @@
 
 Target: **CAX11** (2 vCPU / 4 GB / ARM64), Ubuntu LTS ARM64, Docker Compose.
 
-HTTPS is the default public path: Caddy terminates TLS on **80/443**, the API binds **127.0.0.1:8010**, and agents use `https://<INSHORT_DOMAIN>` with the existing Bearer token.
+**Pilot:** `https://inshort.databizaitech.com` — Caddy terminates TLS on **80/443**, the API binds **127.0.0.1:8010**, OpenAPI at `/docs` (`EXPOSE_DOCS=1`). Agents use the Bearer token from the host `.env`.
 
 ## 1. Create the server
 
@@ -44,13 +44,13 @@ Set at least:
 
 ```bash
 API_HOST_BIND=127.0.0.1
-INSHORT_DOMAIN=inshort.example.com
-EXPOSE_DOCS=0
+INSHORT_DOMAIN=inshort.databizaitech.com
+EXPOSE_DOCS=1
 ```
 
 ## 5. DNS then TLS
 
-Point an **A** (and optional **AAAA**) record for `INSHORT_DOMAIN` at the server IP **before** requesting certificates.
+Point an **A** (and optional **AAAA**) record for `INSHORT_DOMAIN` at the server IP **before** requesting certificates (e.g. Squarespace custom DNS: host `inshort` → server IPv4).
 
 ```bash
 docker compose -f docker-compose.prod.yml --profile tls up -d --build
@@ -58,15 +58,15 @@ curl -fsS https://$INSHORT_DOMAIN/health
 curl -fsS -H "Authorization: Bearer YOUR_API_TOKEN" https://$INSHORT_DOMAIN/api/sources
 ```
 
-`/docs` and `/openapi.json` are off in prod unless you set `EXPOSE_DOCS=1`.
+OpenAPI: `https://$INSHORT_DOMAIN/docs` when `EXPOSE_DOCS=1`.
 
-### Emergency HTTP-only (no Caddy)
+### HTTP-only fallback (no Caddy)
 
-Only if DNS/TLS is not ready: set `API_HOST_BIND=0.0.0.0`, open **8010/tcp**, omit `--profile tls`, and call `http://YOUR_IP:8010`. Prefer switching to TLS as soon as the name resolves.
+Only without a domain: set `API_HOST_BIND=0.0.0.0`, clear `INSHORT_DOMAIN`, open **8010/tcp**, omit `--profile tls`, and call `http://YOUR_IP:8010`.
 
 ## 6. Agent config
 
-- Base URL: `https://INSHORT_DOMAIN`
+- Base URL: `https://inshort.databizaitech.com` (or your `INSHORT_DOMAIN`)
 - Header: `Authorization: Bearer <API_TOKEN>`
 - Loop: add source → refresh → poll sources → list/patch articles
 - Outbound feed/article fetches reject private/link-local/metadata targets and cap body size
@@ -93,11 +93,4 @@ ssh-keyscan -H YOUR_HETZNER_IP
 
 Paste the full output into `HETZNER_SSH_KNOWN_HOSTS`. Rotate it if the server host key changes.
 
-The job rsyncs the repo (never `.env`) and runs:
-
-```bash
-docker compose -f docker-compose.prod.yml --profile tls up -d --build --force-recreate api caddy
-curl -fsS http://127.0.0.1:8010/health
-```
-
-Host `.env` must already have `INSHORT_DOMAIN` and `API_HOST_BIND=127.0.0.1` for that compose command to serve HTTPS correctly.
+The job rsyncs the repo (never `.env`) and deploys from host `.env`: with a real `INSHORT_DOMAIN` it recreates `api` + `caddy` under `--profile tls`; otherwise it recreates `api` only (HTTP on 8010). Health check: `http://127.0.0.1:8010/health`.
