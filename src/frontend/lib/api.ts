@@ -23,6 +23,7 @@ import type {
   Source,
   SourceCreate,
   SourcePatch,
+  OllamaKeyTestResult,
   TriageSummaryResult,
   VaultOverview,
   VaultStats,
@@ -180,6 +181,24 @@ export async function postTriageSummary(body?: {
       : [],
     model: String(row.model ?? ""),
     article_count: Number(row.article_count ?? 0),
+  };
+}
+
+export async function testOllamaApiKey(ollama_api_key?: string): Promise<OllamaKeyTestResult> {
+  const payload: Record<string, unknown> = {};
+  const key = ollama_api_key?.trim();
+  if (key) payload.ollama_api_key = key;
+  const data = await request("/api/ollama/test", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  if (!data || typeof data !== "object" || !("ok" in data) || !("message" in data)) {
+    throw new ApiError(500, "Ollama key test returned an unexpected shape");
+  }
+  const row = data as Record<string, unknown>;
+  return {
+    ok: Boolean(row.ok),
+    message: String(row.message ?? ""),
   };
 }
 

@@ -7,11 +7,13 @@ import {
   errorMessage,
   listApiKeys,
   revokeApiKey,
+  testOllamaApiKey,
 } from "@/lib/api";
 import { formatPublished } from "@/lib/format";
 import {
   clearOllamaApiKey,
   hasStoredOllamaKey,
+  loadOllamaApiKey,
   saveOllamaApiKey,
 } from "@/lib/ollama-key-vault";
 import type { ApiKey } from "@/lib/types";
@@ -88,6 +90,22 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
     setStatus("Ollama API key cleared");
   }
 
+  async function onTestOllamaKey() {
+    setOllamaKeyBusy(true);
+    setStatus("Testing Ollama Cloud API key…");
+    try {
+      const draft = ollamaKeyDraft.trim();
+      const key = draft || (await loadOllamaApiKey())?.trim() || undefined;
+      const result = await testOllamaApiKey(key);
+      setFlash(true);
+      setStatus(result.message || (result.ok ? "Ollama Cloud API key works" : "Ollama key test failed"));
+    } catch (error) {
+      setStatus(errorMessage(error, "Could not verify Ollama API key"));
+    } finally {
+      setOllamaKeyBusy(false);
+    }
+  }
+
   async function onGenerateKey(event: FormEvent) {
     event.preventDefault();
     setKeysBusy(true);
@@ -154,8 +172,9 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
       <section className="surface stack" style={{ marginBottom: "2rem" }}>
         <h2>Ollama Cloud</h2>
         <p className="meta">
-          Tab-scoped key (encrypted in sessionStorage). Triage Executive summary loads it automatically;
-          server <code>OLLAMA_API_KEY</code> remains an optional fallback.
+          Tab-scoped key (encrypted in sessionStorage). Use Test before or after Save; Triage Executive
+          summary loads the vault key automatically. Server <code>OLLAMA_API_KEY</code> remains an
+          optional fallback when neither draft nor vault key is sent.
         </p>
         <div className="filters">
           <div className="field">
@@ -173,6 +192,14 @@ export function IntegrationView({ docsUrl }: IntegrationViewProps) {
           </div>
         </div>
         <div className="row" style={{ gap: "0.75rem", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={ollamaKeyBusy}
+            onClick={() => void onTestOllamaKey()}
+          >
+            Test
+          </button>
           <button
             type="button"
             className="btn-primary"

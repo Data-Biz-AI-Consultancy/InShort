@@ -118,6 +118,12 @@ export type TriageSummaryResult = {
   article_count: number;
 };
 
+/** POST /api/ollama/test — credential probe result (key never echoed). */
+export type OllamaKeyTestResult = {
+  ok: boolean;
+  message: string;
+};
+
 export type ExportPayload = {
   sources: unknown[];
   articles: unknown[];

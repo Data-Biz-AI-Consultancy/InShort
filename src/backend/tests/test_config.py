@@ -31,6 +31,17 @@ def test_docs_explicit_override():
     assert config.docs_enabled() is True
 
 
+def test_empty_ollama_base_url_and_model_use_defaults():
+    """Compose injects blank OLLAMA_* when unset; keep Cloud defaults."""
+    config = AppConfig(
+        database_url="postgresql+psycopg://x",
+        ollama_base_url="",
+        ollama_model="  ",
+    )
+    assert config.ollama_base_url == "https://ollama.com/v1"
+    assert config.ollama_model == "gemma4:31b"
+
+
 def test_discover_root_docker_shallow_tree(tmp_path, monkeypatch):
     package = tmp_path / "app"
     package.mkdir()

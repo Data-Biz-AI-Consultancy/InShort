@@ -11,12 +11,14 @@ vi.mock("@/lib/api", () => ({
   listApiKeys: (...args: unknown[]) => listApiKeys(...args),
   createApiKey: (...args: unknown[]) => createApiKey(...args),
   revokeApiKey: (...args: unknown[]) => revokeApiKey(...args),
+  testOllamaApiKey: vi.fn(),
   errorMessage: (error: unknown, fallback: string) =>
     error instanceof Error && error.message ? error.message : fallback,
 }));
 
 vi.mock("@/lib/ollama-key-vault", () => ({
   hasStoredOllamaKey: () => false,
+  loadOllamaApiKey: vi.fn().mockResolvedValue(null),
   saveOllamaApiKey: vi.fn(),
   clearOllamaApiKey: vi.fn(),
 }));

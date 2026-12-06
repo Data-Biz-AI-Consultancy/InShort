@@ -50,6 +50,22 @@ class AppConfig(BaseSettings):
             return None
         return value
 
+    @field_validator("ollama_base_url", mode="before")
+    @classmethod
+    def empty_ollama_base_url_as_default(cls, value):
+        # Compose often injects OLLAMA_BASE_URL= when unset; that must not
+        # wipe the OpenAI-compatible Cloud default.
+        if value is None or (isinstance(value, str) and value.strip() == ""):
+            return "https://ollama.com/v1"
+        return value
+
+    @field_validator("ollama_model", mode="before")
+    @classmethod
+    def empty_ollama_model_as_default(cls, value):
+        if value is None or (isinstance(value, str) and value.strip() == ""):
+            return "gemma4:31b"
+        return value
+
     @field_validator("api_token", mode="before")
     @classmethod
     def empty_token_as_none(cls, value):

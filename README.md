@@ -10,7 +10,7 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 | Public URL | Pilot: `https://inshort.databizaitech.com` (Caddy); API on loopback `127.0.0.1:8010` |
 | Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles`, `api_keys` |
 | Bearer token | `Authorization: Bearer <token>` on every `/api/*` route — env `API_TOKEN` and/or UI-minted keys; `GET /health` stays open (no error details) |
-| Optional UI | Basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`, never shown in UI); Integration mints agent keys + Ollama vault |
+| Optional UI | Basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`, never shown in UI); Integration mints agent keys + Ollama vault (save/clear/test) |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
@@ -93,7 +93,7 @@ npm install
 npm run dev                  # http://localhost:3000 — browser calls /bff only
 ```
 
-Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). **Integration** (`/integration`) manages the Ollama Cloud key vault, mints/revokes agent API keys, and links to Swagger (`NEXT_PUBLIC_DOCS_URL`). Pilot TLS **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host (Caddy basic-auths UI/`/bff`; generate with `caddy hash-password`, escape `$` as `$$` — see [.env.production.example](.env.production.example)).
+Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). **Integration** (`/integration`) manages the Ollama Cloud key vault (save/clear/**Test** via `POST /api/ollama/test`), mints/revokes agent API keys, and links to Swagger (`NEXT_PUBLIC_DOCS_URL`). Pilot TLS **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host (Caddy basic-auths UI/`/bff`; generate with `caddy hash-password`, escape `$` as `$$` — see [.env.production.example](.env.production.example)).
 
 ## Layout
 
@@ -125,6 +125,7 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 - `GET /api/articles?preference=signal|gold|noise|none&source_id=&q=` — filters AND together
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` — unrated queue with full text (`extracted_text`); paginated (limit max 100)
 - `POST /api/articles/triage/summary` — optional body `{limit?, source_id?, q?, ollama_api_key?}`; on-demand executive brief for the unrated queue via Ollama Cloud (key resolution: non-empty `ollama_api_key` in body, else server `OLLAMA_API_KEY`; 503 when neither). Default model `gemma4:31b`; limit default 20, max 50. Response `{summary, article_ids, model, article_count}`; nothing persisted; the key is never returned
+- `POST /api/ollama/test` — optional body `{ollama_api_key?}`; cheap credential probe against Ollama Cloud (`GET /v1/models`). Same key resolution as triage summary; response `{ok, message}`; key never returned (503 when neither body nor env key; 502 on reject/upstream failure)
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
 - `PATCH /api/articles/bulk` — `{ids, preference}` (`noise` | `signal` | `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` — optional triage flags, `preference`, and Hermes `ai_score` (0..1 or `null` to clear; sets `ai_scored_at`)
@@ -135,9 +136,9 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 
 **Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.
 
-List/triage/detail sort by: source `priority` (high first), then `coalesce(ai_score, source_quality, 0.5)` (preference-derived per-source quality: gold=2, signal=1, noise=0), then `published_at`, then `id`. Response fields add `ai_score`, `ai_scored_at`, `source_quality`, and `rank_score`. Full refresh walks enabled sources in the same priority → quality → staleness order. Ollama Cloud (`OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` in `.env.example`) powers `POST /api/articles/triage/summary` only; ingest does not call the model. Manual URLs have null `source_name` and `priority` (`source_quality` defaults to 0.5).
+List/triage/detail sort by: source `priority` (high first), then `coalesce(ai_score, source_quality, 0.5)` (preference-derived per-source quality: gold=2, signal=1, noise=0), then `published_at`, then `id`. Response fields add `ai_score`, `ai_scored_at`, `source_quality`, and `rank_score`. Full refresh walks enabled sources in the same priority → quality → staleness order. Ollama Cloud (`OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` in `.env.example`) powers `POST /api/articles/triage/summary` and `POST /api/ollama/test`; ingest does not call the model. Manual URLs have null `source_name` and `priority` (`source_quality` defaults to 0.5).
 
-**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env` (or save a key on **Integration** — encrypted in tab `sessionStorage`, sent only on summary requests), recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or click **Executive summary** on `/triage`.
+**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env` (or save a key on **Integration** — encrypted in tab `sessionStorage`; use **Test** to probe before/after save; key is sent only on summary/test requests), recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or click **Executive summary** on `/triage`.
 
 ```bash
 cd src/backend

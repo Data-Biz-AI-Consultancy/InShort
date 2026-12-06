@@ -20,6 +20,7 @@ from app.routes.api_keys import router as api_keys_router
 from app.routes.articles import router as articles_router
 from app.routes.export import router as export_router
 from app.routes.ingest import router as ingest_router
+from app.routes.ollama import router as ollama_router
 from app.routes.overview import router as overview_router
 from app.routes.sources import router as sources_router
 from app.routes.stats import router as stats_router
@@ -36,6 +37,7 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
    → `PATCH /api/articles/bulk` with preferences. Optional:
    `POST /api/articles/triage/summary` for an on-demand executive brief
    (optional body `ollama_api_key` or env `OLLAMA_API_KEY`; never stored).
+   Optional: `POST /api/ollama/test` to probe a key (`GET /v1/models`).
 5. `GET /api/overview` — high-level briefing (sources, source_kinds, to_review, KPIs)
 6. `GET /api/stats` — per-source signal report (`quality` / `signal_ratio`)
 7. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
@@ -83,6 +85,7 @@ app.include_router(overview_router, dependencies=api_deps)
 app.include_router(stats_router, dependencies=api_deps)
 app.include_router(export_router, dependencies=api_deps)
 app.include_router(api_keys_router, dependencies=api_deps)
+app.include_router(ollama_router, dependencies=api_deps)
 
 
 @app.get("/health", summary="Health check", tags=["health"])

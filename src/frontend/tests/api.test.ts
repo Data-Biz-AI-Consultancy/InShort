@@ -98,6 +98,37 @@ describe("lib/api request helpers", () => {
     );
   });
 
+  it("posts Ollama key test through /bff", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ ok: true, message: "Ollama Cloud API key works (2 models visible)." }),
+    );
+    const { testOllamaApiKey } = await import("@/lib/api");
+    await expect(testOllamaApiKey("  sk-test  ")).resolves.toEqual({
+      ok: true,
+      message: "Ollama Cloud API key works (2 models visible).",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/bff/api/ollama/test",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ ollama_api_key: "sk-test" }),
+      }),
+    );
+  });
+
+  it("omits empty ollama_api_key on key test", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, message: "Ollama Cloud API key works." }));
+    const { testOllamaApiKey } = await import("@/lib/api");
+    await testOllamaApiKey("   ");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/bff/api/ollama/test",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({}),
+      }),
+    );
+  });
+
   it("prefers bulk, overview, and stats endpoints", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ updated: 2 }))
