@@ -130,10 +130,14 @@ describe("vaultStats / vaultOverview / bulkPreferResult / exportPayload", () => 
         noise_pct: 20,
         gold_pct: 16,
         source_kinds: [{ id: "substack", label: "Substack", source_count: 5 }],
+        stale_count: 3,
+        stale_pct: 6,
+        stale_after_days: 14,
       }),
     ).toMatchObject({
       sources_enabled: 7,
       to_review: 12,
+      stale_count: 3,
       source_kinds: [{ id: "substack", source_count: 5 }],
     });
 

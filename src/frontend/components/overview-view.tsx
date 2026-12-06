@@ -44,8 +44,13 @@ export function OverviewView() {
                 <div className="meta">To review</div>
                 <strong style={{ fontSize: "1.75rem" }}>{overview.to_review}</strong>
                 <div className="meta">
-                  <a href="/triage">Open triage</a>
+                  Unrated ≤{overview.stale_after_days}d · <a href="/triage">Open triage</a>
                 </div>
+              </div>
+              <div>
+                <div className="meta">Stale</div>
+                <strong style={{ fontSize: "1.75rem" }}>{overview.stale_count}</strong>
+                <div className="meta">Unrated &gt;{overview.stale_after_days}d</div>
               </div>
               <div>
                 <div className="meta">Sources</div>
@@ -103,6 +108,11 @@ export function OverviewView() {
                 <div className="meta">Gold</div>
                 <strong style={{ fontSize: "1.75rem" }}>{formatPct(overview.gold_pct)}</strong>
                 <div className="meta">{overview.gold_count} articles</div>
+              </div>
+              <div>
+                <div className="meta">Stale</div>
+                <strong style={{ fontSize: "1.75rem" }}>{formatPct(overview.stale_pct)}</strong>
+                <div className="meta">{overview.stale_count} articles</div>
               </div>
             </div>
             <p className="meta" style={{ marginTop: "1rem" }}>

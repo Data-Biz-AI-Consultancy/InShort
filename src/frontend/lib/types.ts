@@ -91,13 +91,16 @@ export type VaultOverview = {
   sources_enabled: number;
   source_kinds: SourceKindStat[];
   to_review: number;
+  stale_after_days: number;
   total_articles: number;
   signal_count: number;
   noise_count: number;
   gold_count: number;
+  stale_count: number;
   signal_pct: number;
   noise_pct: number;
   gold_pct: number;
+  stale_pct: number;
 };
 
 export type BulkPreferResult = {
