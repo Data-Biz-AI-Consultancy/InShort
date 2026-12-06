@@ -106,4 +106,11 @@ jobs:
             --exclude '.DS_Store' \
             ./ "${TARGET}"
 
-          ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && docker compose -f docker-compose.prod.yml --profile tls up -d --build --force-recreate api caddy && curl -fsS http://127.0.0.1:8010/health"
+          # TLS when host .env has a non-empty INSHORT_DOMAIN; otherwise HTTP on :8010.
+          ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && \
+            DOMAIN=\$(grep -E '^INSHORT_DOMAIN=' .env 2>/dev/null | cut -d= -f2- | tr -d '\"' | tr -d \"'\" || true); \
+            if [ -n \"\${DOMAIN}\" ] && [ \"\${DOMAIN}\" != 'inshort.example.com' ]; then \
+              docker compose -f docker-compose.prod.yml --profile tls up -d --build --force-recreate api caddy; \
+            else \
+              docker compose -f docker-compose.prod.yml up -d --build --force-recreate api; \
+            fi && curl -fsS http://127.0.0.1:8010/health"

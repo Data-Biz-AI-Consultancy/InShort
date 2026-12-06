@@ -11,7 +11,7 @@ description: >-
 
 One Postgres database named **`InShort`** is the one local tenant. Tables live in schema **`InShort`** (not `public`): **`sources`** and **`articles`** only. FastAPI listens on port `8010`.
 
-**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Public base URL is `https://<INSHORT_DOMAIN>` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. `/docs` is off in prod (`EXPOSE_DOCS=0`) unless explicitly enabled.
+**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Pilot base URL: `https://inshort.databizaitech.com` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. Pilot OpenAPI: `/docs` (`EXPOSE_DOCS=1`).
 
 Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, Ollama, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database.
 
@@ -61,7 +61,7 @@ python -m app.cli article 1
 python -m app.cli prefer 1 useful
 ```
 
-On the Hetzner pilot: `export INSHORT_BASE_URL=https://<INSHORT_DOMAIN>`.
+On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com`.
 
 ## Schema
 
@@ -74,7 +74,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 
 ## API
 
-**Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*`. `GET /health` is open. OpenAPI `/docs` is local/dev-only unless `EXPOSE_DOCS=1`.
+**Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*`. `GET /health` is open. Pilot OpenAPI: `https://inshort.databizaitech.com/docs` (`EXPOSE_DOCS=1`).
 
 - `GET /api/sources` → sources with `ingest_status`
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
