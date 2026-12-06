@@ -131,4 +131,76 @@ describe("lib/api request helpers", () => {
       });
     }
   });
+
+  it("lists, creates, and revokes agent API keys through /bff", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: 1,
+            name: "hermes",
+            prefix: "abc12345",
+            created_at: "2026-03-01T12:00:00Z",
+            revoked_at: null,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: 2,
+          name: "agent",
+          prefix: "xyz98765",
+          created_at: "2026-03-02T12:00:00Z",
+          revoked_at: null,
+          token: "xyz98765-full-token-once",
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const { listApiKeys, createApiKey, revokeApiKey } = await import("@/lib/api");
+    await expect(listApiKeys()).resolves.toEqual([
+      {
+        id: 1,
+        name: "hermes",
+        prefix: "abc12345",
+        created_at: "2026-03-01T12:00:00Z",
+        revoked_at: null,
+      },
+    ]);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/bff/api/api-keys");
+    await expect(createApiKey("agent")).resolves.toMatchObject({
+      id: 2,
+      token: "xyz98765-full-token-once",
+      prefix: "xyz98765",
+    });
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/bff/api/api-keys");
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
+      method: "POST",
+      body: JSON.stringify({ name: "agent" }),
+    });
+    await expect(revokeApiKey(2)).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("/bff/api/api-keys/2");
+    expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: "DELETE" });
+  });
+
+  it("omits empty name on API key create", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        id: 3,
+        name: "agent",
+        prefix: "tok12345",
+        created_at: "2026-03-03T12:00:00Z",
+        revoked_at: null,
+        token: "tok12345-secret",
+      }),
+    );
+    const { createApiKey } = await import("@/lib/api");
+    await createApiKey("   ");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/bff/api/api-keys",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({}),
+      }),
+    );
+  });
 });

@@ -1,4 +1,6 @@
 import type {
+  ApiKey,
+  ApiKeyCreated,
   ArticleDetail,
   ArticleListItem,
   BulkPreferResult,
@@ -242,6 +244,32 @@ export function exportPayload(data: unknown): ExportPayload {
     sources: Array.isArray(data.sources) ? data.sources : [],
     articles: Array.isArray(data.articles) ? data.articles : [],
   };
+}
+
+export function apiKeyItem(data: unknown): ApiKey | null {
+  if (!isRecord(data)) return null;
+  const id = numericId(data.id);
+  if (id == null) return null;
+  return {
+    id,
+    name: typeof data.name === "string" ? data.name : "agent",
+    prefix: typeof data.prefix === "string" ? data.prefix : "",
+    created_at: typeof data.created_at === "string" ? data.created_at : "",
+    revoked_at: typeof data.revoked_at === "string" ? data.revoked_at : null,
+  };
+}
+
+export function apiKeyList(data: unknown): ApiKey[] {
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map(apiKeyItem).filter((row): row is ApiKey => row != null);
+}
+
+export function apiKeyCreated(data: unknown): ApiKeyCreated | null {
+  const item = apiKeyItem(data);
+  if (!item || !isRecord(data) || typeof data.token !== "string" || !data.token) {
+    return null;
+  }
+  return { ...item, token: data.token };
 }
 
 export function sourcesBusy(sources: Source[]): boolean {

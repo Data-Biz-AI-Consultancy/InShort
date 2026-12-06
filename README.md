@@ -1,6 +1,6 @@
 # InShort
 
-Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes agents and the thin HTTP CLI are the primary clients. The optional Next.js UI under [src/frontend](src/frontend) matches the sources/articles schema (overview, triage, sources, article detail, stats, export) and talks through a same-origin `/bff` proxy.
+Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes agents and the thin HTTP CLI are the primary clients. The optional Next.js UI under [src/frontend](src/frontend) matches the sources/articles/`api_keys` schema (overview, triage, sources, article detail, stats, export, Integration) and talks through a same-origin `/bff` proxy.
 
 ## Agent-first online MVP
 
@@ -8,9 +8,9 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 | --- | --- |
 | Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs compose for **api** + **postgres** (+ **web** + **caddy** under the TLS profile) |
 | Public URL | Pilot: `https://inshort.databizaitech.com` (Caddy); API on loopback `127.0.0.1:8010` |
-| Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles` only |
-| Bearer token | `Authorization: Bearer <API_TOKEN>` on every `/api/*` route; `GET /health` stays open (no error details) |
-| Optional UI | Basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`) |
+| Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles`, `api_keys` |
+| Bearer token | `Authorization: Bearer <token>` on every `/api/*` route — env `API_TOKEN` and/or UI-minted keys; `GET /health` stays open (no error details) |
+| Optional UI | Basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`, never shown in UI); Integration mints agent keys + Ollama vault |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
@@ -66,7 +66,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8010
 ```
 
-`GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates schema `InShort` with `sources` and `articles` only. Local `/docs` is on unless `REQUIRE_API_TOKEN=1` or `EXPOSE_DOCS=0`.
+`GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates schema `InShort` with `sources`, `articles`, and `api_keys`. Local `/docs` is on unless `REQUIRE_API_TOKEN=1` or `EXPOSE_DOCS=0`.
 
 Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. The default `public` schema is dropped on API startup and on fresh Postgres volumes ([docker/postgres/init/00-inshort-schema.sql](docker/postgres/init/00-inshort-schema.sql)).
 
@@ -93,16 +93,16 @@ npm install
 npm run dev                  # http://localhost:3000 — browser calls /bff only
 ```
 
-Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). Pilot TLS **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host (Caddy basic-auths UI/`/bff`; generate with `caddy hash-password`, escape `$` as `$$` — see [.env.production.example](.env.production.example)).
+Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). **Integration** (`/integration`) manages the Ollama Cloud key vault, mints/revokes agent API keys, and links to Swagger (`NEXT_PUBLIC_DOCS_URL`). Pilot TLS **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host (Caddy basic-auths UI/`/bff`; generate with `caddy hash-password`, escape `$` as `$$` — see [.env.production.example](.env.production.example)).
 
 ## Layout
 
-- [src/backend/app/models.py](src/backend/app/models.py) — schema `InShort`: `sources`, `articles`
+- [src/backend/app/models.py](src/backend/app/models.py) — schema `InShort`: `sources`, `articles`, `api_keys`
 - [src/backend/app/main.py](src/backend/app/main.py) — health + agent API
 - [src/backend/app/url_safety.py](src/backend/app/url_safety.py) — SSRF checks for outbound fetches
 - [src/backend/app/cli.py](src/backend/app/cli.py) — HTTP CLI
 - [src/backend/app/feeds.py](src/backend/app/feeds.py) — verified feed seed
-- [src/frontend](src/frontend) — optional Next.js triage UI + `/bff` proxy
+- [src/frontend](src/frontend) — optional Next.js UI (incl. Integration) + `/bff` proxy
 - [docker-compose.yml](docker-compose.yml) — local containers `postgres` + `api` + `web`
 - [docker-compose.prod.yml](docker-compose.prod.yml) — pilot: `api` + `postgres` (+ `web` + `caddy` with `--profile tls`)
 - [AGENTS.md](AGENTS.md) — vibe-coding rules (single agent source of truth)
@@ -110,8 +110,11 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 
 ## API
 
-**Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*` when set. `GET /health` is open.
+**Auth:** `Authorization: Bearer <token>` on `/api/*` when auth is required — env `API_TOKEN` (BFF/CLI bootstrap) and non-revoked UI-minted keys (hashed in `api_keys`). `GET /health` is open.
 
+- `GET /api/api-keys` — list keys: `id`, `name`, `prefix`, `created_at`, `revoked_at` (never plaintext)
+- `POST /api/api-keys` — optional `{name?}` → create; response includes full `token` **once**
+- `DELETE /api/api-keys/{id}` — soft-revoke (`revoked_at`); revoked hashes stop matching
 - `GET /api/sources` — `ingest_status`: `pending` | `fetching` | `ready` | `failed`
 - `POST /api/sources` — add a feed `{name, feed_url, priority?, enabled?}` → 201; duplicate `feed_url` → 409
 - `PATCH /api/sources/{id}` — optional `name`, `priority`, `enabled` (not `feed_url`) → 200
@@ -134,7 +137,7 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 
 List/triage/detail sort by: source `priority` (high first), then `coalesce(ai_score, source_quality, 0.5)` (preference-derived per-source quality: gold=2, signal=1, noise=0), then `published_at`, then `id`. Response fields add `ai_score`, `ai_scored_at`, `source_quality`, and `rank_score`. Full refresh walks enabled sources in the same priority → quality → staleness order. Ollama Cloud (`OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` in `.env.example`) powers `POST /api/articles/triage/summary` only; ingest does not call the model. Manual URLs have null `source_name` and `priority` (`source_quality` defaults to 0.5).
 
-**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env` (or paste a key on the triage page — saved encrypted in the browser `sessionStorage` for the tab, sent only on summary requests), recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or click **Executive summary** on `/triage`.
+**Demo executive summary locally:** set `OLLAMA_API_KEY` in `.env` (or save a key on **Integration** — encrypted in tab `sessionStorage`, sent only on summary requests), recreate or restart the `api` container if using compose, then `POST /api/articles/triage/summary` with Bearer token or click **Executive summary** on `/triage`.
 
 ```bash
 cd src/backend

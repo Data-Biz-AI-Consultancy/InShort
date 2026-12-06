@@ -1,4 +1,6 @@
 import {
+  apiKeyCreated,
+  apiKeyList,
   articleDetail,
   articleList,
   bulkPreferResult,
@@ -10,6 +12,8 @@ import {
   vaultStats,
 } from "@/lib/normalize";
 import type {
+  ApiKey,
+  ApiKeyCreated,
   ArticleDetail,
   ArticleListItem,
   BulkPreferResult,
@@ -251,6 +255,27 @@ export async function exportJson(filters?: {
       })}`,
     ),
   );
+}
+
+export async function listApiKeys(): Promise<ApiKey[]> {
+  return apiKeyList(await request("/api/api-keys"));
+}
+
+export async function createApiKey(name?: string): Promise<ApiKeyCreated> {
+  const body =
+    name != null && name.trim() ? JSON.stringify({ name: name.trim() }) : JSON.stringify({});
+  const created = apiKeyCreated(
+    await request("/api/api-keys", {
+      method: "POST",
+      body,
+    }),
+  );
+  if (!created) throw new ApiError(500, "API key create returned an unexpected shape");
+  return created;
+}
+
+export async function revokeApiKey(id: number | string): Promise<void> {
+  await request(`/api/api-keys/${id}`, { method: "DELETE" });
 }
 
 export { errorMessage };

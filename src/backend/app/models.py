@@ -1,4 +1,4 @@
-"""Minimal single-user Postgres schema: sources + articles.
+"""Minimal single-user Postgres schema: sources + articles + api_keys.
 
 This database is the tenant. A later multi-user deployment adds another database
 per user. Do not add user_id, an accounts table, row-level security, or tenant
@@ -166,3 +166,27 @@ class Article(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+
+class ApiKey(Base):
+    """Hashed Hermes/CLI Bearer tokens minted via the Integration UI.
+
+    Plaintext is returned only once on create; auth matches ``key_hash``.
+    Env ``API_TOKEN`` remains a separate valid Bearer (not stored here).
+    """
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(
+        Text,
+        default="agent",
+        server_default=text("'agent'"),
+    )
+    prefix: Mapped[str] = mapped_column(Text)
+    key_hash: Mapped[str] = mapped_column(Text, unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

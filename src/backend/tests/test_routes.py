@@ -21,6 +21,9 @@ EXPECTED = {
     ("GET", "/api/overview"),
     ("GET", "/api/stats"),
     ("GET", "/api/export"),
+    ("GET", "/api/api-keys"),
+    ("POST", "/api/api-keys"),
+    ("DELETE", "/api/api-keys/{key_id}"),
 }
 
 

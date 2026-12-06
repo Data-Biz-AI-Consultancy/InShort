@@ -9,22 +9,22 @@ description: >-
 
 # InShort personal pilot
 
-One Postgres database named **`InShort`** is the one local tenant. Tables live in schema **`InShort`** (not `public`): **`sources`** and **`articles`** only. FastAPI listens on port `8010`.
+One Postgres database named **`InShort`** is the one local tenant. Tables live in schema **`InShort`** (not `public`): **`sources`**, **`articles`**, and **`api_keys`**. FastAPI listens on port `8010`.
 
-**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Pilot base URL: `https://inshort.databizaitech.com` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. Pilot OpenAPI: `/docs` (`EXPOSE_DOCS=1`).
+**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Pilot base URL: `https://inshort.databizaitech.com` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <token>` — env `API_TOKEN` and/or UI-minted keys (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. Pilot OpenAPI: `/docs` (`EXPOSE_DOCS=1`).
 
-Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): overview (`/`), triage (`/triage`), articles, sources, stats/export. Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN`. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
+Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): overview (`/`), triage (`/triage`), articles, sources, stats/export, Integration (`/integration`). Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN` (never shown in the UI). Integration manages the Ollama vault, mints/revokes agent keys, and links to Swagger. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
 
 Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, live Ollama/LLM scoring in ingest, Notion, persisted summary rows, notes, messages, drafts, and settings rows. A later tenant is another database. On-demand triage briefs use Ollama Cloud (`OLLAMA_*`, `app/ollama_client.py`, `app/triage_summary.py`); responses are ephemeral. `app/ai_score.py` stays dormant for ingest (Hermes writes `ai_score` via PATCH).
 
 ## What is already here
 
 - [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` plus `api` and `web`. Containers: `postgres`, `api`, `web` (prod TLS profile also adds `caddy`; keep local and prod compose files separate).
-- [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources` and `articles` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all`, then idempotent preference enum sync + legacy row migration (`useful`→`signal`, `not_useful`→`noise`).
+- [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources`, `articles`, and `api_keys` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all`, then idempotent preference enum sync + legacy row migration (`useful`→`signal`, `not_useful`→`noise`).
 - [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health` and the agent API. Refresh is a request, not a scheduler.
 - [src/backend/app/url_safety.py](../../../src/backend/app/url_safety.py) blocks private/link-local/metadata fetch targets; [extract.py](../../../src/backend/app/extract.py) re-validates redirects and caps bodies.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Datapreneur is `high`; the others are `normal`. Data Berlin is a roundup (newsletter body only).
-- [src/frontend](../../../src/frontend) — optional schema-aligned UI (overview / triage / articles / sources / stats-export) + `/bff`; La Passione tokens in [DESIGN.md](../../../src/frontend/DESIGN.md). Agent rules live in root [AGENTS.md](../../../AGENTS.md) only.
+- [src/frontend](../../../src/frontend) — optional schema-aligned UI (overview / triage / articles / sources / stats-export / Integration) + `/bff`; La Passione tokens in [DESIGN.md](../../../src/frontend/DESIGN.md). Agent rules live in root [AGENTS.md](../../../AGENTS.md) only.
 - [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`. Prod TLS / Release **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host before `--profile tls` (caddy `hash-password`; escape `$` as `$$` — see [.env.production.example](../../../.env.production.example)).
 
 Do not scaffold this stack again. Postgres 18 mounts `/var/lib/postgresql`, not `/var/lib/postgresql/data`. Recreate the volume after renaming the database or nuking tables (`docker compose down -v`).
@@ -63,7 +63,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Set `API_TOKEN` in `.env.local` when the API requires Bearer. Never use `NEXT_PUBLIC_` for the token. Optional UI chrome links to Swagger via `NEXT_PUBLIC_DOCS_URL` (local default `http://localhost:8010/docs`; pilot same-origin `/docs`).
+Open `http://localhost:3000`. Set `API_TOKEN` in `.env.local` when the API requires Bearer (BFF only; never shown in UI). Never use `NEXT_PUBLIC_` for the token. Integration links to Swagger via `NEXT_PUBLIC_DOCS_URL` (local default `http://localhost:8010/docs`; pilot same-origin `/docs`) and mints agent keys for Hermes/CLI.
 
 ### HTTP CLI
 
@@ -100,13 +100,17 @@ On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com
 | --- | --- |
 | `sources` | `name`, `feed_url` (unique), `priority` (`high` or `normal`), `enabled`, `ingest_status` (`pending`, `fetching`, `ready`, `failed`), `last_fetch_at`, `freshness_note` |
 | `articles` | Optional `source_id`, unique `canonical_url`, `title`, `author`, `published_at`, `extracted_text`, `capture_status` (`full`, `partial`, `failed`), `capture_note`, triage flags (`opened`, `skipped`, `save_worthy`, `share_worthy`), `preference` (`noise` / `signal` / `gold` / null), `preference_at`, Hermes `ai_score` (0..1, nullable), `ai_scored_at` |
+| `api_keys` | Optional `name` (label), `prefix` (first chars of plaintext), `key_hash` (SHA-256 hex), `created_at`, `revoked_at` (nullable soft-revoke). Full token returned only on create. |
 
 Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_parse`, `reading`, `overview`, `source_kind`, `stats`, `export_data`, `cli`, `auth`, and `app/routes`. Pin exact versions in [requirements.txt](../../../src/backend/requirements.txt) and [pyproject.toml](../../../src/backend/pyproject.toml).
 
 ## API
 
-**Auth:** `Authorization: Bearer <API_TOKEN>` on `/api/*`. `GET /health` is open. Pilot OpenAPI: `https://inshort.databizaitech.com/docs` (`EXPOSE_DOCS=1`).
+**Auth:** `Authorization: Bearer <token>` on `/api/*` — env `API_TOKEN` and/or non-revoked minted keys. `GET /health` is open. Pilot OpenAPI: `https://inshort.databizaitech.com/docs` (`EXPOSE_DOCS=1`).
 
+- `GET /api/api-keys` → `{id, name, prefix, created_at, revoked_at}[]` (never plaintext)
+- `POST /api/api-keys` `{name?}` → same fields + `token` (full, once)
+- `DELETE /api/api-keys/{id}` → soft-revoke → 204
 - `GET /api/sources` → sources with `ingest_status`
 - `POST /api/sources` `{name, feed_url, priority?, enabled?}` → 201 (409 on duplicate `feed_url`)
 - `PATCH /api/sources/{id}` → optional `name`, `priority`, `enabled` (not `feed_url`)
@@ -116,7 +120,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 - `POST /api/ingest/url` `{"url": string}` → article detail plus `created`
 - `GET /api/articles?preference=signal|gold|noise|none&source_id=&q=` — filters AND together; sorted by priority → `coalesce(ai_score, source_quality)` → `published_at` → `id`
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` → unrated articles with full text (limit max 100)
-- `POST /api/articles/triage/summary` → optional `{limit?, source_id?, q?, ollama_api_key?}`; Ollama Cloud executive brief (default limit 20, max 50; body key or env `OLLAMA_API_KEY`). UI triage page can store a tab-scoped encrypted key (`src/frontend/lib/ollama-key-vault.ts`, `sessionStorage` keys `inshort.ollama_wrap.v1` / `inshort.ollama_api_key.v1`) and passes `ollama_api_key` via `/bff` only for this POST
+- `POST /api/articles/triage/summary` → optional `{limit?, source_id?, q?, ollama_api_key?}`; Ollama Cloud executive brief (default limit 20, max 50; body key or env `OLLAMA_API_KEY`). Integration stores a tab-scoped encrypted key (`src/frontend/lib/ollama-key-vault.ts`, `sessionStorage` keys `inshort.ollama_wrap.v1` / `inshort.ollama_api_key.v1`); Triage loads it and passes `ollama_api_key` via `/bff` only for this POST
 - `GET /api/articles/{id}` → list fields plus `canonical_url`, `author`, `extracted_text`, `source_quality`, `rank_score`
 - `PATCH /api/articles/bulk` `{ids, preference}` (`noise` \| `signal` \| `gold`) → `{"updated": N}` (cap 500)
 - `PATCH /api/articles/{id}` → optional triage flags, `preference`, and Hermes `ai_score` (0..1 or null)

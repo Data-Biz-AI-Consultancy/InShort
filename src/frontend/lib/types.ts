@@ -122,3 +122,17 @@ export type ExportPayload = {
   sources: unknown[];
   articles: unknown[];
 };
+
+/** Minted agent Bearer key metadata (plaintext never listed). */
+export type ApiKey = {
+  id: number;
+  name: string;
+  prefix: string;
+  created_at: string;
+  revoked_at: string | null;
+};
+
+/** POST /api/api-keys response — full token only on create. */
+export type ApiKeyCreated = ApiKey & {
+  token: string;
+};

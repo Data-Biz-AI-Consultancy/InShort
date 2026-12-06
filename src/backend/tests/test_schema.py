@@ -9,6 +9,7 @@ from app.db import (
 )
 from app.models import (
     APP_SCHEMA,
+    ApiKey,
     Article,
     Base,
     Preference,
@@ -23,6 +24,8 @@ def test_app_schema_name():
     assert Base.metadata.schema == "InShort"
     assert Source.__table__.schema == "InShort"
     assert Article.__table__.schema == "InShort"
+    assert ApiKey.__table__.schema == "InShort"
+    assert ApiKey.__tablename__ == "api_keys"
     assert ingest_status.schema == "InShort"
     assert article_preference.schema == "InShort"
 

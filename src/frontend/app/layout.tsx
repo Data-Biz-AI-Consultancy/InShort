@@ -20,10 +20,8 @@ const NAV = [
   { href: "/articles", label: "Articles" },
   { href: "/sources", label: "Sources" },
   { href: "/stats", label: "Stats" },
+  { href: "/integration", label: "Integration" },
 ] as const;
-
-/** Browser-reachable Swagger UI. Local compose/dev: set NEXT_PUBLIC_DOCS_URL to :8010; pilot/Caddy: default /docs. */
-const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || "/docs";
 
 export default function RootLayout({
   children,
@@ -39,9 +37,6 @@ export default function RootLayout({
                 {item.label}
               </a>
             ))}
-            <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">
-              API
-            </a>
           </nav>
         </header>
         {children}

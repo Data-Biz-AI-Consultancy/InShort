@@ -4,7 +4,7 @@ Startup creates tables. Reading routes live in app.routes. Refresh is a
 request, not a scheduler. Primary clients are agents and the thin CLI; Bearer
 API_TOKEN protects /api/* when set.
 
-Schema is sources + articles only.
+Schema is sources + articles + api_keys.
 """
 
 from contextlib import asynccontextmanager
@@ -16,6 +16,7 @@ from sqlalchemy import text
 from app.auth import require_api_token
 from app.config import get_config
 from app.db import get_engine, init_db
+from app.routes.api_keys import router as api_keys_router
 from app.routes.articles import router as articles_router
 from app.routes.export import router as export_router
 from app.routes.ingest import router as ingest_router
@@ -42,6 +43,7 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
 
 ## Auth
 When `API_TOKEN` is set, send `Authorization: Bearer <token>` on `/api/*`.
+Env `API_TOKEN` and non-revoked keys from `POST /api/api-keys` both work.
 `GET /health` stays open (ops only; no exception details).
 `/docs` and `/openapi.json` are local/dev-only unless `EXPOSE_DOCS=1`.
 """
@@ -80,6 +82,7 @@ app.include_router(articles_router, dependencies=api_deps)
 app.include_router(overview_router, dependencies=api_deps)
 app.include_router(stats_router, dependencies=api_deps)
 app.include_router(export_router, dependencies=api_deps)
+app.include_router(api_keys_router, dependencies=api_deps)
 
 
 @app.get("/health", summary="Health check", tags=["health"])
