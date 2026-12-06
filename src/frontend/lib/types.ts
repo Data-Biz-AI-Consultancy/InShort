@@ -6,7 +6,7 @@ export type SourcePriority = "high" | "normal";
 
 export type IngestStatus = "pending" | "fetching" | "ready" | "failed";
 
-export type Preference = "not_useful" | "useful" | "gold";
+export type Preference = "noise" | "signal" | "gold";
 
 export type PreferenceFilter = Preference | "none";
 
@@ -64,8 +64,8 @@ export type SourceStats = {
   source_id: number | null;
   name: string | null;
   total_articles: number;
-  useful_count: number;
-  not_useful_count: number;
+  signal_count: number;
+  noise_count: number;
   gold_count: number;
   signal_ratio: number;
   quality: number;
@@ -73,8 +73,8 @@ export type SourceStats = {
 
 export type VaultStats = {
   total_articles: number;
-  useful_pct: number;
-  not_useful_pct: number;
+  signal_pct: number;
+  noise_pct: number;
   gold_count: number;
   gold_pct: number;
   sources: SourceStats[];

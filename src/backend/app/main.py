@@ -32,7 +32,7 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
 3. Poll `GET /api/sources` until each `ingest_status` is `ready` or `failed`
 4. **Triage cycle (two calls):** `GET /api/articles/triage` (full text, paginated)
    → `PATCH /api/articles/bulk` with preferences
-5. `GET /api/stats` — vault signal report (useful % and per-source `signal_ratio`)
+5. `GET /api/stats` — vault signal report (signal % and per-source `signal_ratio`)
 6. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
 7. `DELETE /api/articles/{id}` — drop an article from the queue
 

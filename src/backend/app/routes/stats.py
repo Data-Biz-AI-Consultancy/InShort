@@ -15,9 +15,9 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
     summary="Vault signal report",
     description=(
         "Aggregate preference flags across the vault.\n\n"
-        "**Global:** `total_articles`, `useful_pct`, `not_useful_pct`, "
+        "**Global:** `total_articles`, `signal_pct`, `noise_pct`, "
         "`gold_count`, `gold_pct` (percent of all articles, 0–100).\n\n"
-        "**Per source:** `total_articles`, `useful_count`, `not_useful_count`, "
+        "**Per source:** `total_articles`, `signal_count`, `noise_count`, "
         "`gold_count`, `quality` (gold-aware weighted preference mean; "
         "0.5 when unrated), and `signal_ratio` (same as `quality`). "
         "Articles with no source appear as `source_id`/`name` null."

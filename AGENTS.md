@@ -30,7 +30,7 @@ This Next.js 16 app can differ from older Next training data — read guides und
 
 The database is the tenant. A later user is another database, not a `user_id` column. Do not add an accounts table, row-level security, or tenant columns.
 
-Postgres is the official `postgres` image in [docker-compose.yml](docker-compose.yml) with `POSTGRES_DB=InShort`. Embeddings and `pgvector` are off. After renaming the database or dropping tables, recreate the volume (`docker compose down -v`); `create_all` does not migrate or drop leftovers.
+Postgres is the official `postgres` image in [docker-compose.yml](docker-compose.yml) with `POSTGRES_DB=InShort`. Embeddings and `pgvector` are off. After renaming the database or dropping tables, recreate the volume (`docker compose down -v`); `create_all` does not migrate or drop leftovers. API `init_db` runs `ensure_preference_enum` (adds `noise`/`signal`/`gold` plus legacy labels on existing types) and `migrate_preference_labels` (`useful`→`signal`, `not_useful`→`noise` on article rows); unused legacy enum values may remain on the Postgres type until a volume recreate.
 
 ## Secrets
 
@@ -38,7 +38,7 @@ Postgres is the official `postgres` image in [docker-compose.yml](docker-compose
 
 ## Clone prod DB → local
 
-Prod Postgres is not published; [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the pilot, runs `pg_dump` inside the remote `postgres` container (password from server `.env` / compose), then drops/recreates local schema `InShort` and restores. After restore it syncs `article_preference` enum labels (e.g. `gold`) so triage works without restarting into a fresh volume. **Overwrites local sources + articles.** Requires local `docker compose` postgres up. Never commit dumps (`*.dump` / `tmp/` are gitignored).
+Prod Postgres is not published; [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the pilot, runs `pg_dump` inside the remote `postgres` container (password from server `.env` / compose), then drops/recreates local schema `InShort` and restores. After restore it syncs `article_preference` enum labels (`noise`, `signal`, `gold`) and migrates legacy `useful`/`not_useful` rows so triage works without restarting into a fresh volume. **Overwrites local sources + articles.** Requires local `docker compose` postgres up. Never commit dumps (`*.dump` / `tmp/` are gitignored).
 
 ```bash
 export HETZNER_HOST=your.pilot.ip   # or INSHORT_SSH_HOST

@@ -14,29 +14,29 @@ describe("PreferenceMark", () => {
     const { rerender } = render(<PreferenceMark preference="gold" />);
     expect(screen.getByText("Gold")).toHaveClass("mark-gold");
 
-    rerender(<PreferenceMark preference="useful" />);
-    expect(screen.getByText("Useful")).toHaveClass("mark-useful");
+    rerender(<PreferenceMark preference="signal" />);
+    expect(screen.getByText("Signal")).toHaveClass("mark-signal");
 
-    rerender(<PreferenceMark preference="not_useful" />);
-    expect(screen.getByText("Not useful")).toHaveClass("mark-not-useful");
+    rerender(<PreferenceMark preference="noise" />);
+    expect(screen.getByText("Noise")).toHaveClass("mark-noise");
 
     rerender(<PreferenceMark preference={null} />);
-    expect(screen.getByText("Unrated")).toHaveClass("mark-not-useful");
+    expect(screen.getByText("Unrated")).toHaveClass("mark-noise");
   });
 });
 
 describe("PreferenceControls", () => {
   it("marks the active preference and calls onPrefer", () => {
     const onPrefer = vi.fn();
-    render(<PreferenceControls value="useful" onPrefer={onPrefer} />);
-    expect(screen.getByRole("button", { name: "Useful" })).toHaveClass("is-active");
+    render(<PreferenceControls value="signal" onPrefer={onPrefer} />);
+    expect(screen.getByRole("button", { name: "Signal" })).toHaveClass("is-active");
     fireEvent.click(screen.getByRole("button", { name: "Gold" }));
     expect(onPrefer).toHaveBeenCalledWith("gold");
   });
 
   it("disables controls when requested", () => {
     render(<PreferenceControls disabled onPrefer={() => undefined} />);
-    for (const label of ["Useful", "Gold", "Not useful"]) {
+    for (const label of ["Signal", "Gold", "Noise"]) {
       expect(screen.getByRole("button", { name: label })).toBeDisabled();
     }
   });

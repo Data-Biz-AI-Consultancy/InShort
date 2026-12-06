@@ -58,8 +58,8 @@ export function ArticlesView() {
           >
             <option value="">All</option>
             <option value="gold">Gold</option>
-            <option value="useful">Useful</option>
-            <option value="not_useful">Not useful</option>
+            <option value="signal">Signal</option>
+            <option value="noise">Noise</option>
             <option value="none">Unrated</option>
           </select>
         </div>
@@ -95,7 +95,7 @@ export function ArticlesView() {
             <a
               key={article.id}
               href={`/articles/${article.id}`}
-              className={`surface${article.preference === "not_useful" ? " demoted" : ""}`}
+              className={`surface${article.preference === "noise" ? " demoted" : ""}`}
               style={{ display: "block", borderBottom: "none" }}
             >
               <div className="row" style={{ justifyContent: "space-between" }}>

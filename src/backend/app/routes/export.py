@@ -18,13 +18,13 @@ router = APIRouter(prefix="/api/export", tags=["export"])
         "Return `{sources, articles}` for agent synthesis.\n\n"
         "Optional filters AND together:\n"
         "- `min_preference` — minimum signal tier "
-        "(`not_useful` < `useful` < `gold`). "
-        "Example: `gold` → gold only; `useful` → useful + gold.\n"
+        "(`noise` < `signal` < `gold`). "
+        "Example: `gold` → gold only; `signal` → signal + gold.\n"
         "- `source_id` — articles from one source only.\n"
         "- `limit` — most recent matching articles "
         "(`published_at` desc, then `id` desc).\n\n"
         "**Default** (no `min_preference`): all articles where preference is "
-        "not `not_useful` (includes `useful`, `gold`, and unrated `null`)."
+        "not `noise` (includes `signal`, `gold`, and unrated `null`)."
     ),
 )
 def export_all(
@@ -32,9 +32,9 @@ def export_all(
         default=None,
         description=(
             "Minimum preference tier to include. "
-            "`gold` = gold only; `useful` = useful + gold; "
-            "`not_useful` = all rated tiers. "
-            "Omit for default (exclude `not_useful` only)."
+            "`gold` = gold only; `signal` = signal + gold; "
+            "`noise` = all rated tiers. "
+            "Omit for default (exclude `noise` only)."
         ),
         examples=["gold"],
     ),

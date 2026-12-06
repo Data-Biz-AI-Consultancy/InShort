@@ -40,7 +40,7 @@ function ingestStatus(value: unknown): IngestStatus {
 }
 
 export function preference(value: unknown): Preference | null {
-  if (value === "not_useful" || value === "useful" || value === "gold") return value;
+  if (value === "noise" || value === "signal" || value === "gold") return value;
   return null;
 }
 
@@ -133,8 +133,8 @@ function sourceStats(data: unknown): SourceStats | null {
     source_id: numericId(data.source_id),
     name: typeof data.name === "string" ? data.name : null,
     total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
-    useful_count: typeof data.useful_count === "number" ? data.useful_count : 0,
-    not_useful_count: typeof data.not_useful_count === "number" ? data.not_useful_count : 0,
+    signal_count: typeof data.signal_count === "number" ? data.signal_count : 0,
+    noise_count: typeof data.noise_count === "number" ? data.noise_count : 0,
     gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
     signal_ratio: typeof data.signal_ratio === "number" ? data.signal_ratio : 0,
     quality: typeof data.quality === "number" ? data.quality : 0.5,
@@ -145,8 +145,8 @@ export function vaultStats(data: unknown): VaultStats {
   if (!isRecord(data)) {
     return {
       total_articles: 0,
-      useful_pct: 0,
-      not_useful_pct: 0,
+      signal_pct: 0,
+      noise_pct: 0,
       gold_count: 0,
       gold_pct: 0,
       sources: [],
@@ -160,8 +160,8 @@ export function vaultStats(data: unknown): VaultStats {
     : [];
   return {
     total_articles: typeof data.total_articles === "number" ? data.total_articles : 0,
-    useful_pct: typeof data.useful_pct === "number" ? data.useful_pct : 0,
-    not_useful_pct: typeof data.not_useful_pct === "number" ? data.not_useful_pct : 0,
+    signal_pct: typeof data.signal_pct === "number" ? data.signal_pct : 0,
+    noise_pct: typeof data.noise_pct === "number" ? data.noise_pct : 0,
     gold_count: typeof data.gold_count === "number" ? data.gold_count : 0,
     gold_pct: typeof data.gold_pct === "number" ? data.gold_pct : 0,
     sources,

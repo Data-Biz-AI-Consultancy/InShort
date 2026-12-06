@@ -47,7 +47,7 @@ def _articles_query(
     elif preference in {member.value for member in Preference}:
         query = query.where(Article.preference == Preference(preference))
     elif preference is not None:
-        raise ConfigError("preference must be useful, gold, not_useful, or none.")
+        raise ConfigError("preference must be signal, gold, noise, or none.")
     if source_id is not None:
         query = query.where(Article.source_id == source_id)
     if q is not None:
@@ -150,7 +150,7 @@ def patch_article(session: Session, article_id: int, fields: dict) -> dict:
                 article.preference = Preference(value)
             else:
                 raise ConfigError(
-                    "preference must be useful, gold, not_useful, or null."
+                    "preference must be signal, gold, noise, or null."
                 )
             article.preference_at = datetime.now(timezone.utc)
     if "ai_score" in fields:
@@ -172,7 +172,7 @@ def bulk_set_preference(session: Session, ids: list[int], preference: Preference
         raise ConfigError("ids must contain at most 500 items.")
     if isinstance(preference, str):
         if preference not in {member.value for member in Preference}:
-            raise ConfigError("preference must be useful, gold, or not_useful.")
+            raise ConfigError("preference must be signal, gold, or noise.")
         preference = Preference(preference)
     now = datetime.now(timezone.utc)
     result = session.execute(

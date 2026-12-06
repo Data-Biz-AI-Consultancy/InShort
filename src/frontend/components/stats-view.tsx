@@ -75,12 +75,12 @@ export function StatsView() {
                 <strong style={{ fontSize: "1.75rem" }}>{stats.total_articles}</strong>
               </div>
               <div>
-                <div className="meta">Useful</div>
-                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.useful_pct)}</strong>
+                <div className="meta">Signal</div>
+                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.signal_pct)}</strong>
               </div>
               <div>
-                <div className="meta">Not useful</div>
-                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.not_useful_pct)}</strong>
+                <div className="meta">Noise</div>
+                <strong style={{ fontSize: "1.75rem" }}>{formatPct(stats.noise_pct)}</strong>
               </div>
               <div>
                 <div className="meta">Gold</div>
@@ -100,9 +100,9 @@ export function StatsView() {
                   <tr>
                     <th>Source</th>
                     <th>Total</th>
-                    <th>Useful</th>
+                    <th>Signal</th>
                     <th>Gold</th>
-                    <th>Not useful</th>
+                    <th>Noise</th>
                     <th>Quality</th>
                   </tr>
                 </thead>
@@ -111,9 +111,9 @@ export function StatsView() {
                     <tr key={`${row.source_id ?? "none"}-${row.name ?? "manual"}`}>
                       <td>{row.name || "Manual / unlinked"}</td>
                       <td>{row.total_articles}</td>
-                      <td>{row.useful_count}</td>
+                      <td>{row.signal_count}</td>
                       <td>{row.gold_count}</td>
-                      <td>{row.not_useful_count}</td>
+                      <td>{row.noise_count}</td>
                       <td>{formatRatio(row.quality)}</td>
                     </tr>
                   ))}
@@ -126,7 +126,7 @@ export function StatsView() {
 
       <section className="surface stack">
         <h2>Export</h2>
-        <p className="meta">Default export excludes not_useful. Tier filter: not_useful &lt; useful &lt; gold.</p>
+        <p className="meta">Default export excludes noise. Tier filter: noise &lt; signal &lt; gold.</p>
         <div className="filters">
           <div className="field">
             <label htmlFor="min">Min preference</label>
@@ -135,10 +135,10 @@ export function StatsView() {
               value={minPreference}
               onChange={(event) => setMinPreference(event.target.value as Preference | "")}
             >
-              <option value="">Default (useful + gold)</option>
-              <option value="useful">Useful + gold</option>
+              <option value="">Default (signal + gold)</option>
+              <option value="signal">Signal + gold</option>
               <option value="gold">Gold only</option>
-              <option value="not_useful">Include not useful</option>
+              <option value="noise">Include noise</option>
             </select>
           </div>
           <div className="field">

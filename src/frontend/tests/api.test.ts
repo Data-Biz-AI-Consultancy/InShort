@@ -45,11 +45,11 @@ describe("lib/api request helpers", () => {
   it("builds query strings and maps FastAPI detail errors", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "Article not found." }, 404));
     const { listArticles, ApiError } = await import("@/lib/api");
-    await expect(listArticles({ preference: "useful", source_id: 2, q: "docs" })).rejects.toEqual(
+    await expect(listArticles({ preference: "signal", source_id: 2, q: "docs" })).rejects.toEqual(
       expect.objectContaining({ status: 404, message: "Article not found." }),
     );
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "/bff/api/articles?preference=useful&source_id=2&q=docs",
+      "/bff/api/articles?preference=signal&source_id=2&q=docs",
     );
     expect(ApiError).toBeTypeOf("function");
   });
@@ -57,7 +57,7 @@ describe("lib/api request helpers", () => {
   it("prefers bulk and stats endpoints", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ updated: 2 }))
-      .mockResolvedValueOnce(jsonResponse({ total_articles: 5, useful_pct: 20, not_useful_pct: 10, sources: [] }));
+      .mockResolvedValueOnce(jsonResponse({ total_articles: 5, signal_pct: 20, noise_pct: 10, sources: [] }));
     const { preferBulk, getStats } = await import("@/lib/api");
     await expect(preferBulk([1, 2], "gold")).resolves.toEqual({ updated: 2 });
     await expect(getStats()).resolves.toMatchObject({ total_articles: 5 });

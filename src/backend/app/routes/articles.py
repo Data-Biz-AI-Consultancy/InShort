@@ -54,7 +54,7 @@ class ArticlePatch(BaseModel):
     preference: Preference | None = Field(
         default=None,
         description=(
-            "Agent preference label: `not_useful`, `useful`, or `gold`. "
+            "Agent preference label: `noise`, `signal`, or `gold`. "
             "Send `null` to clear preference and preference_at. "
             "Omit the field to leave preference unchanged."
         ),
@@ -83,7 +83,7 @@ class BulkPreferenceIn(BaseModel):
     )
     preference: Preference = Field(
         description=(
-            "Required preference: `not_useful`, `useful`, or `gold` "
+            "Required preference: `noise`, `signal`, or `gold` "
             "(no clear-null)."
         ),
         examples=["gold"],
@@ -101,7 +101,7 @@ class BulkPreferenceIn(BaseModel):
     ),
 )
 def get_articles(
-    preference: Literal["useful", "gold", "not_useful", "none"] | None = Query(
+    preference: Literal["signal", "gold", "noise", "none"] | None = Query(
         default=None,
         description=(
             "Filter by preference state. "
@@ -214,9 +214,9 @@ def get_article(
 def patch_bulk(
     payload: BulkPreferenceIn = Body(
         openapi_examples={
-            "mark_useful": {
-                "summary": "Mark several useful",
-                "value": {"ids": [1, 2, 3], "preference": "useful"},
+            "mark_signal": {
+                "summary": "Mark several signal",
+                "value": {"ids": [1, 2, 3], "preference": "signal"},
             },
             "mark_gold": {
                 "summary": "Mark several gold",
@@ -242,8 +242,8 @@ def patch_bulk(
         "- List/triage order: source priority → `coalesce(ai_score, source_quality)` "
         "→ `published_at`.\n\n"
         "**Preference (primary agent signal, tiered)**\n"
-        "- `preference`: `not_useful` | `useful` | `gold` | `null` (clear)\n"
-        "- `not_useful` = noise; `useful` = keep; `gold` = highest signal.\n"
+        "- `preference`: `noise` | `signal` | `gold` | `null` (clear)\n"
+        "- `noise` = low signal; `signal` = keep; `gold` = highest signal.\n"
         "- Setting a non-null preference also sets `preference_at` to now (UTC).\n"
         "- Clearing with `null` clears both `preference` and `preference_at`.\n\n"
         "**Independent triage flags** (booleans; do not collapse into one status)\n"
@@ -252,8 +252,8 @@ def patch_bulk(
         "Returns the full article detail after the patch.\n\n"
         "**Examples for agents**\n"
         "- Mark gold: `{\"preference\": \"gold\"}`\n"
-        "- Mark useful: `{\"preference\": \"useful\"}`\n"
-        "- Mark not useful and skip: `{\"preference\": \"not_useful\", \"skipped\": true}`\n"
+        "- Mark signal: `{\"preference\": \"signal\"}`\n"
+        "- Mark noise and skip: `{\"preference\": \"noise\", \"skipped\": true}`\n"
         "- Clear preference: `{\"preference\": null}`\n"
         "- Opened only: `{\"opened\": true}`"
     ),
@@ -274,14 +274,14 @@ def patch_flags(
                 "description": "Highest-signal preference for synthesis priority.",
                 "value": {"preference": "gold"},
             },
-            "mark_useful": {
-                "summary": "Mark article useful",
+            "mark_signal": {
+                "summary": "Mark article signal",
                 "description": "General keep-for-context signal.",
-                "value": {"preference": "useful"},
+                "value": {"preference": "signal"},
             },
-            "mark_not_useful_and_skip": {
-                "summary": "Mark not useful and skip",
-                "value": {"preference": "not_useful", "skipped": True},
+            "mark_noise_and_skip": {
+                "summary": "Mark noise and skip",
+                "value": {"preference": "noise", "skipped": True},
             },
             "clear_preference": {
                 "summary": "Clear preference",

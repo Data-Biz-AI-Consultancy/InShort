@@ -9,8 +9,8 @@ DEFAULT_SOURCE_QUALITY = 0.5
 
 PREFERENCE_WEIGHT = case(
     (Article.preference == Preference.gold, 2),
-    (Article.preference == Preference.useful, 1),
-    (Article.preference == Preference.not_useful, 0),
+    (Article.preference == Preference.signal, 1),
+    (Article.preference == Preference.noise, 0),
 )
 
 
@@ -18,7 +18,7 @@ def preference_weight_value(preference: Preference | None) -> int | None:
     """Python mirror of PREFERENCE_WEIGHT for unit tests."""
     if preference is None:
         return None
-    return {Preference.gold: 2, Preference.useful: 1, Preference.not_useful: 0}[
+    return {Preference.gold: 2, Preference.signal: 1, Preference.noise: 0}[
         preference
     ]
 
@@ -35,8 +35,8 @@ def source_quality_subquery() -> Subquery:
     weighted_sum = func.sum(
         case(
             (Article.preference == Preference.gold, 2),
-            (Article.preference == Preference.useful, 1),
-            (Article.preference == Preference.not_useful, 0),
+            (Article.preference == Preference.signal, 1),
+            (Article.preference == Preference.noise, 0),
             else_=None,
         )
     )

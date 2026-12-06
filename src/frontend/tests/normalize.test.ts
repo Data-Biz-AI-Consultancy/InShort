@@ -16,8 +16,8 @@ import {
 describe("preference / captureStatus", () => {
   it("accepts known preference values and rejects others", () => {
     expect(preference("gold")).toBe("gold");
-    expect(preference("useful")).toBe("useful");
-    expect(preference("not_useful")).toBe("not_useful");
+    expect(preference("signal")).toBe("signal");
+    expect(preference("noise")).toBe("noise");
     expect(preference("none")).toBeNull();
     expect(preference(null)).toBeNull();
   });
@@ -31,7 +31,7 @@ describe("preference / captureStatus", () => {
 describe("articleList / articleDetail", () => {
   it("normalizes array and wrapped article payloads", () => {
     const rows = articleList([
-      { id: "7", title: "Hello", capture_status: "partial", preference: "useful" },
+      { id: "7", title: "Hello", capture_status: "partial", preference: "signal" },
       { id: "nope" },
     ]);
     expect(rows).toHaveLength(1);
@@ -39,7 +39,7 @@ describe("articleList / articleDetail", () => {
       id: 7,
       title: "Hello",
       capture_status: "partial",
-      preference: "useful",
+      preference: "signal",
     });
 
     const wrapped = articleList({
@@ -101,8 +101,8 @@ describe("vaultStats / bulkPreferResult / exportPayload", () => {
   it("normalizes stats and helpers", () => {
     expect(vaultStats(null)).toEqual({
       total_articles: 0,
-      useful_pct: 0,
-      not_useful_pct: 0,
+      signal_pct: 0,
+      noise_pct: 0,
       gold_count: 0,
       gold_pct: 0,
       sources: [],
@@ -110,11 +110,11 @@ describe("vaultStats / bulkPreferResult / exportPayload", () => {
     expect(
       vaultStats({
         total_articles: 10,
-        useful_pct: 40,
-        not_useful_pct: 20,
-        sources: [{ source_id: 1, name: "A", total_articles: 10, useful_count: 4 }],
+        signal_pct: 40,
+        noise_pct: 20,
+        sources: [{ source_id: 1, name: "A", total_articles: 10, signal_count: 4 }],
       }).sources[0],
-    ).toMatchObject({ source_id: 1, not_useful_count: 0, signal_ratio: 0 });
+    ).toMatchObject({ source_id: 1, noise_count: 0, signal_ratio: 0 });
 
     expect(bulkPreferResult({ updated: 3 })).toEqual({ updated: 3 });
     expect(bulkPreferResult({})).toEqual({ updated: 0 });

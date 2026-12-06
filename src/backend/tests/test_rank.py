@@ -10,8 +10,8 @@ from app.rank import (
 
 def test_preference_weights():
     assert preference_weight_value(Preference.gold) == 2
-    assert preference_weight_value(Preference.useful) == 1
-    assert preference_weight_value(Preference.not_useful) == 0
+    assert preference_weight_value(Preference.signal) == 1
+    assert preference_weight_value(Preference.noise) == 0
     assert preference_weight_value(None) is None
 
 

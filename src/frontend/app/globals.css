@@ -233,17 +233,17 @@ button:disabled {
   color: var(--void);
 }
 
-.btn-prefer[data-preference="useful"].is-active {
+.btn-prefer[data-preference="signal"].is-active {
   background: var(--white);
   color: var(--void);
   border-color: var(--white);
 }
 
-.btn-prefer[data-preference="not_useful"] {
+.btn-prefer[data-preference="noise"] {
   color: var(--muted);
 }
 
-.btn-prefer[data-preference="not_useful"].is-active {
+.btn-prefer[data-preference="noise"].is-active {
   border-color: var(--gold-muted);
   color: var(--gold-muted);
 }
@@ -256,7 +256,7 @@ button:disabled {
   font-size: 0.75rem;
 }
 
-.mark-useful {
+.mark-signal {
   color: var(--white);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -264,7 +264,7 @@ button:disabled {
   font-size: 0.75rem;
 }
 
-.mark-not-useful {
+.mark-noise {
   color: var(--muted);
   letter-spacing: 0.04em;
   text-transform: uppercase;

@@ -54,17 +54,38 @@ def ensure_article_rank_columns(connection: Connection) -> None:
     )
 
 
+_LEGACY_PREFERENCE_ENUM_VALUES = ("not_useful", "useful")
+
+
 def ensure_preference_enum(connection: Connection) -> None:
     """Add any Preference values missing from an existing Postgres enum.
 
     ``create_all`` leaves existing enum types unchanged, so upgraded DBs and
-    restored prod dumps (pre-``gold``) need an explicit ``ALTER TYPE``.
+    restored prod dumps need an explicit ``ALTER TYPE``. Legacy labels are
+    added so row migration can read old values; they may remain on the type.
     """
-    for value in (member.value for member in Preference):
+    values = [member.value for member in Preference]
+    for legacy in _LEGACY_PREFERENCE_ENUM_VALUES:
+        if legacy not in values:
+            values.append(legacy)
+    for value in values:
         connection.execute(
             text(
                 f'ALTER TYPE "{APP_SCHEMA}".article_preference '
                 f"ADD VALUE IF NOT EXISTS '{value}'"
+            )
+        )
+
+
+def migrate_preference_labels(connection: Connection) -> None:
+    """Rewrite legacy preference values on article rows (idempotent)."""
+    preference_type = f'"{APP_SCHEMA}".article_preference'
+    for old, new in (("useful", "signal"), ("not_useful", "noise")):
+        connection.execute(
+            text(
+                f'UPDATE "{APP_SCHEMA}".articles '
+                f"SET preference = '{new}'::{preference_type} "
+                f"WHERE preference = '{old}'::{preference_type}"
             )
         )
 
@@ -79,4 +100,5 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     with engine.begin() as connection:
         ensure_preference_enum(connection)
+        migrate_preference_labels(connection)
         ensure_article_rank_columns(connection)
