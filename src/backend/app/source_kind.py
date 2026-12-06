@@ -20,16 +20,12 @@ KIND_SUBSTACK = SourceKind("substack", "Substack")
 KIND_WORDPRESS = SourceKind("wordpress", "WordPress")
 KIND_YOUTUBE = SourceKind("youtube", "YouTube")
 KIND_MEDIUM = SourceKind("medium", "Medium")
-KIND_BEEHIIV = SourceKind("beehiiv", "Beehiiv")
-KIND_GHOST = SourceKind("ghost", "Ghost")
 
 KNOWN_SOURCE_KINDS: tuple[SourceKind, ...] = (
     KIND_SUBSTACK,
     KIND_WORDPRESS,
     KIND_YOUTUBE,
     KIND_MEDIUM,
-    KIND_BEEHIIV,
-    KIND_GHOST,
 )
 
 OTHER_KIND = SourceKind("other", "Other")
@@ -63,10 +59,6 @@ def classify_feed_url(feed_url: str) -> SourceKind:
         return KIND_MEDIUM
     if "towardsdatascience.com" in host:
         return KIND_MEDIUM
-    if host == "beehiiv.com" or host.endswith(".beehiiv.com"):
-        return KIND_BEEHIIV
-    if host.endswith(".ghost.io") or host == "ghost.io":
-        return KIND_GHOST
     # Common self-hosted WordPress feed shapes (still RSS under the hood).
     if path.rstrip("/").endswith("/feed") or "feed=rss" in query or "feed=rss2" in query:
         return KIND_WORDPRESS

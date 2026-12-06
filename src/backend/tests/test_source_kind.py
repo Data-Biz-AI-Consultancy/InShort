@@ -11,8 +11,6 @@ def test_classify_known_hosts():
     )
     assert classify_feed_url("https://medium.com/feed/@someone").id == "medium"
     assert classify_feed_url("https://towardsdatascience.com/feed").id == "medium"
-    assert classify_feed_url("https://example.beehiiv.com/feed").id == "beehiiv"
-    assert classify_feed_url("https://blog.ghost.io/rss/").id == "ghost"
 
 
 def test_classify_wordpress_feed_path():
