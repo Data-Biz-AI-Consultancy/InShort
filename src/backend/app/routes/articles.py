@@ -10,10 +10,13 @@ from app.db import get_session
 from app.errors import ConfigError, NotFoundError
 from app.models import Preference
 from app.reading import (
+    TRIAGE_LIMIT_DEFAULT,
+    TRIAGE_LIMIT_MAX,
     article_detail,
     bulk_set_preference,
     delete_article,
     list_articles,
+    list_triage_articles,
     patch_article,
 )
 
@@ -112,6 +115,56 @@ def get_articles(
             preference=preference,
             source_id=source_id,
             q=q,
+        )
+    )
+
+
+@router.get(
+    "/triage",
+    summary="Triage feed (unrated, full text)",
+    description=(
+        "Return unrated articles (`preference` is null) with full detail "
+        "including `extracted_text`, so agents can evaluate the queue in one "
+        "request then `PATCH /api/articles/bulk`.\n\n"
+        "Optional filters AND together: `source_id`, `q` "
+        "(same semantics as `GET /api/articles`). "
+        "Paginate with `limit` (default 20, max 100) and `offset`."
+    ),
+)
+def get_triage(
+    source_id: int | None = Query(
+        default=None,
+        description="Filter to articles from this source id.",
+        examples=[1],
+    ),
+    q: str | None = Query(
+        default=None,
+        min_length=1,
+        description="Case-insensitive substring match on title or extracted_text.",
+        examples=["documentation"],
+    ),
+    limit: int = Query(
+        default=TRIAGE_LIMIT_DEFAULT,
+        ge=1,
+        le=TRIAGE_LIMIT_MAX,
+        description=f"Page size (1–{TRIAGE_LIMIT_MAX}).",
+        examples=[20],
+    ),
+    offset: int = Query(
+        default=0,
+        ge=0,
+        description="Number of unrated articles to skip.",
+        examples=[0],
+    ),
+    session: Session = Depends(get_session),
+) -> list[dict]:
+    return _call(
+        lambda: list_triage_articles(
+            session,
+            source_id=source_id,
+            q=q,
+            limit=limit,
+            offset=offset,
         )
     )
 

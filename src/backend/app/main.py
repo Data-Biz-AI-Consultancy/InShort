@@ -20,6 +20,7 @@ from app.routes.articles import router as articles_router
 from app.routes.export import router as export_router
 from app.routes.ingest import router as ingest_router
 from app.routes.sources import router as sources_router
+from app.routes.stats import router as stats_router
 
 API_DESCRIPTION = """
 Agent-first newsletter ingest API (Hermes / HTTP clients).
@@ -29,9 +30,9 @@ Agent-first newsletter ingest API (Hermes / HTTP clients).
 2. `POST /api/ingest/refresh` — start non-blocking fetch for all enabled sources
    (or `POST /api/ingest/refresh/{source_id}` for one source → 202)
 3. Poll `GET /api/sources` until each `ingest_status` is `ready` or `failed`
-4. `GET /api/articles` — read the queue (`?preference=none`, optional `source_id`, `q`)
-5. `PATCH /api/articles/{id}` — set **preference** / triage flags (see **articles** tag)
-   (or `PATCH /api/articles/bulk` for many ids at once)
+4. **Triage cycle (two calls):** `GET /api/articles/triage` (full text, paginated)
+   → `PATCH /api/articles/bulk` with preferences
+5. `GET /api/stats` — vault signal report (useful % and per-source `signal_ratio`)
 6. `PATCH /api/sources/{id}` — rename / priority / enable without changing `feed_url`
 7. `DELETE /api/articles/{id}` — drop an article from the queue
 
@@ -54,7 +55,7 @@ _docs = _config.docs_enabled()
 app = FastAPI(
     title="InShort",
     description=API_DESCRIPTION,
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
     docs_url="/docs" if _docs else None,
     redoc_url="/redoc" if _docs else None,
@@ -72,6 +73,7 @@ api_deps = [Depends(require_api_token)]
 app.include_router(ingest_router, dependencies=api_deps)
 app.include_router(sources_router, dependencies=api_deps)
 app.include_router(articles_router, dependencies=api_deps)
+app.include_router(stats_router, dependencies=api_deps)
 app.include_router(export_router, dependencies=api_deps)
 
 

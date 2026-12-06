@@ -144,6 +144,24 @@ def cmd_articles(args: argparse.Namespace) -> None:
     _emit(response.json())
 
 
+def cmd_triage(args: argparse.Namespace) -> None:
+    params: dict[str, str] = {
+        "limit": str(args.limit),
+        "offset": str(args.offset),
+    }
+    if args.source_id is not None:
+        params["source_id"] = str(args.source_id)
+    if args.q is not None:
+        params["q"] = args.q
+    response = _request("GET", "/api/articles/triage", params=params)
+    _emit(response.json())
+
+
+def cmd_stats(_args: argparse.Namespace) -> None:
+    response = _request("GET", "/api/stats")
+    _emit(response.json())
+
+
 def cmd_article(args: argparse.Namespace) -> None:
     response = _request("GET", f"/api/articles/{args.id}")
     _emit(response.json())
@@ -248,6 +266,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Substring search on title or extracted_text",
     )
 
+    triage = sub.add_parser(
+        "triage",
+        help="GET /api/articles/triage (unrated + full text)",
+    )
+    triage.add_argument("--source-id", type=int, help="Filter by source id")
+    triage.add_argument("--q", help="Substring search on title or extracted_text")
+    triage.add_argument("--limit", type=int, default=20, help="Page size (default 20)")
+    triage.add_argument("--offset", type=int, default=0, help="Skip N (default 0)")
+
+    sub.add_parser("stats", help="GET /api/stats (vault signal report)")
+
     article = sub.add_parser("article", help="GET /api/articles/{id}")
     article.add_argument("id", type=int, help="Article id")
 
@@ -294,6 +323,8 @@ def main(argv: list[str] | None = None) -> None:
         "source-patch": cmd_source_patch,
         "source-delete": cmd_source_delete,
         "articles": cmd_articles,
+        "triage": cmd_triage,
+        "stats": cmd_stats,
         "article": cmd_article,
         "prefer": cmd_prefer,
         "prefer-bulk": cmd_prefer_bulk,
