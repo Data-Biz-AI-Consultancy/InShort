@@ -46,3 +46,11 @@ def init_db() -> None:
         # Postgres always seeds "public"; we do not use it.
         connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
     Base.metadata.create_all(bind=engine)
+    # create_all does not alter existing enums; add gold for upgraded pilots.
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                f'ALTER TYPE "{APP_SCHEMA}".article_preference '
+                "ADD VALUE IF NOT EXISTS 'gold'"
+            )
+        )

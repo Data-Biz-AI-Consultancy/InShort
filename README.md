@@ -34,9 +34,11 @@ python -m app.cli source-delete 1
 python -m app.cli articles --preference useful --source-id 1 --q documentation
 python -m app.cli triage --limit 20 --offset 0
 python -m app.cli prefer-bulk 1 2 3 useful
+python -m app.cli prefer 42 gold
 python -m app.cli stats
 python -m app.cli article 42
 python -m app.cli prefer 42 useful
+python -m app.cli export --min-preference gold --limit 5
 python -m app.cli article-delete 42
 ```
 
@@ -88,14 +90,14 @@ Local credentials: user `inshort`, password `inshort`, database `InShort`, schem
 - `POST /api/ingest/refresh` — non-blocking; returns sources; poll `GET /api/sources`. Seeds only when sources is empty.
 - `POST /api/ingest/refresh/{id}` — selective non-blocking refresh → 202; missing → 404; disabled → 400
 - `POST /api/ingest/url` with `{"url": string}`
-- `GET /api/articles?preference=useful|not_useful|none&source_id=&q=` — filters AND together
+- `GET /api/articles?preference=useful|gold|not_useful|none&source_id=&q=` — filters AND together
 - `GET /api/articles/triage?source_id=&q=&limit=20&offset=0` — unrated queue with full text (`extracted_text`); paginated (limit max 100)
 - `GET /api/articles/{id}` — list fields plus `canonical_url`, `author`, `extracted_text`
-- `PATCH /api/articles/bulk` — `{ids, preference}` → `{"updated": N}` (cap 500)
-- `PATCH /api/articles/{id}` — optional `opened`, `skipped`, `save_worthy`, `share_worthy`, `preference`
+- `PATCH /api/articles/bulk` — `{ids, preference}` (`not_useful` | `useful` | `gold`) → `{"updated": N}` (cap 500)
+- `PATCH /api/articles/{id}` — optional `opened`, `skipped`, `save_worthy`, `share_worthy`, `preference` (`not_useful` | `useful` | `gold`)
 - `DELETE /api/articles/{id}` — remove an article → 204
 - `GET /api/stats` — vault signal report: global `useful_pct` / `not_useful_pct` plus per-source `signal_ratio`
-- `GET /api/export` — `{sources, articles}` only
+- `GET /api/export?min_preference=&source_id=&limit=` — `{sources, articles}`; default excludes `not_useful`; `min_preference=useful` → useful+gold; `min_preference=gold` → gold only
 
 **Triage cycle (two calls):** `GET /api/articles/triage` → `PATCH /api/articles/bulk`.
 
