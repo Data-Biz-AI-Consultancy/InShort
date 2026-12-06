@@ -11,7 +11,7 @@ description: >-
 
 One Postgres database named **`InShort`** is the one local tenant. Tables live in schema **`InShort`** (not `public`): **`sources`** and **`articles`** only. FastAPI listens on port `8010`.
 
-**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with `docker compose up` for **api** + **postgres**. Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>`. `GET /health` stays open.
+**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) — see [deploy/hetzner.md](../../../deploy/hetzner.md). Authenticate `/api/*` with `Authorization: Bearer <API_TOKEN>` (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open.
 
 Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, Ollama, Notion, summaries, notes, messages, drafts, and settings rows. A later tenant is another database.
 

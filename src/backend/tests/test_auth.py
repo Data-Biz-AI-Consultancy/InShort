@@ -24,3 +24,16 @@ def test_matching_bearer_accepted():
     config = AppConfig(database_url="postgresql+psycopg://x", api_token="secret")
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="secret")
     require_api_token(creds, config)
+
+
+def test_require_api_token_fails_closed_when_missing():
+    config = AppConfig(
+        database_url="postgresql+psycopg://x",
+        api_token=None,
+        require_api_token=True,
+    )
+    try:
+        require_api_token(None, config)
+        assert False, "expected 503"
+    except HTTPException as exc:
+        assert exc.status_code == 503

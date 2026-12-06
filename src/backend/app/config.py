@@ -33,6 +33,7 @@ class AppConfig(BaseSettings):
     database_url: str
     api_token: str | None = None
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    require_api_token: bool = False
 
     @field_validator("api_token", mode="before")
     @classmethod
@@ -42,6 +43,13 @@ class AppConfig(BaseSettings):
         if isinstance(value, str) and value.strip() == "":
             return None
         return value
+
+    @field_validator("require_api_token", mode="before")
+    @classmethod
+    def truthy_require_token(cls, value):
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return bool(value)
 
     def cors_origins(self) -> list[str]:
         return [part.strip() for part in self.allowed_origins.split(",") if part.strip()]

@@ -14,6 +14,11 @@ def require_api_token(
 ) -> None:
     token = (config.api_token or "").strip()
     if not token:
+        if config.require_api_token:
+            raise HTTPException(
+                status_code=503,
+                detail="API_TOKEN is not configured on the server.",
+            )
         return
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail="Authorization Bearer token required.")

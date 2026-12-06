@@ -13,6 +13,8 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
 
+**Hetzner pilot:** see [deploy/hetzner.md](deploy/hetzner.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (Postgres not published; `REQUIRE_API_TOKEN=1`).
+
 ### CLI
 
 ```bash
