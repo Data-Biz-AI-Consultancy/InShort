@@ -1,3 +1,16 @@
+# [1.5.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.4.0...v1.5.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* correct quoting in pg_dump command for mixed-case schema ([#16](https://github.com/Data-Biz-AI-Consultancy/InShort/issues/16)) ([809b3ba](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/809b3ba6f550c321946e9d324c06719dfb0fe6d6))
+
+
+### Features
+
+* add gold preference tier and filtered vault export for API v0.5.0 ([9b67164](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/9b67164652b8654dc84ee947ce1219208f2bb054))
+* enhance production setup with UI basic auth and Next.js integration ([98b6760](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/98b6760cf030bff739900d2ea83556c071434b53))
+
 # [1.4.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.3.0...v1.4.0) (2026-12-06)
 
 
