@@ -1,11 +1,16 @@
 name: Release
 
 # Manual only — run from Actions → Release → Run workflow on main.
+# After a real release (not dry run), deploys main to the Hetzner pilot via SSH/rsync.
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Dry run (analyze commits; do not tag, changelog, or GitHub release)
+        description: Dry run (analyze commits; do not tag, changelog, GitHub release, or deploy)
+        type: boolean
+        default: false
+      skip_deploy:
+        description: Skip Hetzner deploy (release only)
         type: boolean
         default: false
 
@@ -48,3 +53,51 @@ jobs:
           else
             npx semantic-release
           fi
+
+  deploy:
+    name: Deploy Hetzner
+    needs: release
+    if: ${{ inputs.dry_run != true && inputs.skip_deploy != true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Install SSH key
+        uses: webfactory/ssh-agent@v0.9.1
+        with:
+          ssh-private-key: ${{ secrets.HETZNER_SSH_PRIVATE_KEY }}
+
+      - name: Add host to known_hosts
+        env:
+          HETZNER_HOST: ${{ secrets.HETZNER_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -H "$HETZNER_HOST" >> ~/.ssh/known_hosts
+
+      - name: Rsync and rebuild
+        env:
+          HETZNER_HOST: ${{ secrets.HETZNER_HOST }}
+          HETZNER_SSH_USER: ${{ secrets.HETZNER_SSH_USER }}
+          HETZNER_DEPLOY_PATH: ${{ secrets.HETZNER_DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          USER="${HETZNER_SSH_USER:-root}"
+          DEST="${HETZNER_DEPLOY_PATH:-/opt/InShort}"
+          TARGET="${USER}@${HETZNER_HOST}:${DEST}/"
+
+          rsync -az --delete \
+            --exclude '.env' \
+            --exclude '.git' \
+            --exclude 'node_modules' \
+            --exclude '.venv' \
+            --exclude '__pycache__' \
+            --exclude '.pytest_cache' \
+            --exclude '.DS_Store' \
+            ./ "${TARGET}"
+
+          ssh "${USER}@${HETZNER_HOST}" "cd '${DEST}' && docker compose -f docker-compose.prod.yml up -d --build --force-recreate api && curl -fsS http://127.0.0.1:8010/health"
