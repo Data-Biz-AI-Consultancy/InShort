@@ -1,3 +1,17 @@
+# [1.7.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.6.0...v1.7.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* enforce single agent key auth and hard delete ([137f4e2](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/137f4e21f0c0c48ec95bc633eb730c4f45d3dc53))
+
+
+### Features
+
+* add API key rotation functionality and enhance integration view ([78ff308](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/78ff308c1bd1c08ca3b3f2195c8b0031cc4edfee))
+* enhance API key management and integration in the InShort application ([eff1468](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/eff146855d3c7c0de6390ac8fb2c2b53d0d5fffd))
+* enhance Ollama Cloud integration with new API key testing functionality ([5da97cb](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/5da97cbb844b6d11d1809f1ded31cc7f823c3b3c))
+
 # [1.6.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.5.1...v1.6.0) (2026-12-06)
 
 
