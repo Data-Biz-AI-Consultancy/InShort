@@ -13,6 +13,8 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
 
+**Hetzner pilot:** see [deploy/hetzner.md](deploy/hetzner.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (Postgres not published; `REQUIRE_API_TOKEN=1`).
+
 ### CLI
 
 ```bash
@@ -86,3 +88,5 @@ pytest
 ```
 
 Pull requests and pushes to `main` run the same suite in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone.
