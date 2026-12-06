@@ -6,6 +6,7 @@ EXPECTED = {
     ("GET", "/health"),
     ("POST", "/api/ingest/refresh"),
     ("POST", "/api/ingest/url"),
+    ("GET", "/api/sources"),
     ("GET", "/api/articles"),
     ("GET", "/api/articles/{article_id}"),
     ("PATCH", "/api/articles/{article_id}"),

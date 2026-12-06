@@ -10,7 +10,8 @@ from app.capture import CaptureAssessment, assess_capture, freshness_warning
 from app.extract import canonical_url, extract_text, fetch_bytes, fetch_page, page_facts
 from app.feed_parse import parse_feed
 from app.feeds import ROUNDUP_FEED_URLS, SEED_SOURCES
-from app.models import Article, CaptureStatus, Source
+from app.models import Article, CaptureStatus, IngestStatus, Source
+from app.serialize import iso
 
 
 def ensure_seed(session: Session) -> None:
@@ -23,17 +24,58 @@ def ensure_seed(session: Session) -> None:
                     feed_url=seed.feed_url,
                     priority=seed.priority,
                     enabled=True,
+                    ingest_status=IngestStatus.pending,
                 )
             )
     session.commit()
 
 
-def refresh_sources(session: Session) -> dict:
-    ensure_seed(session)
+def list_sources(session: Session) -> list[dict]:
+    sources = session.scalars(select(Source).order_by(Source.id)).all()
+    return [source_dict(source) for source in sources]
+
+
+def source_dict(source: Source) -> dict:
+    return {
+        "id": source.id,
+        "name": source.name,
+        "feed_url": source.feed_url,
+        "priority": source.priority.value if hasattr(source.priority, "value") else source.priority,
+        "enabled": source.enabled,
+        "ingest_status": (
+            source.ingest_status.value
+            if hasattr(source.ingest_status, "value")
+            else source.ingest_status
+        ),
+        "last_fetch_at": iso(source.last_fetch_at),
+        "freshness_note": source.freshness_note,
+    }
+
+
+def mark_sources_fetching(session: Session) -> list[int]:
     sources = session.scalars(
         select(Source).where(Source.enabled.is_(True)).order_by(Source.id)
     ).all()
-    return {"results": [refresh_source(session, source) for source in sources]}
+    for source in sources:
+        source.ingest_status = IngestStatus.fetching
+    session.commit()
+    return [source.id for source in sources]
+
+
+def refresh_sources(session: Session) -> dict:
+    ensure_seed(session)
+    source_ids = mark_sources_fetching(session)
+    return {"results": refresh_sources_by_ids(session, source_ids)}
+
+
+def refresh_sources_by_ids(session: Session, source_ids: list[int]) -> list[dict]:
+    results: list[dict] = []
+    for source_id in source_ids:
+        source = session.get(Source, source_id)
+        if source is None or not source.enabled:
+            continue
+        results.append(refresh_source(session, source))
+    return results
 
 
 def refresh_source(session: Session, source: Source) -> dict:
@@ -43,12 +85,14 @@ def refresh_source(session: Session, source: Source) -> dict:
     except (httpx.HTTPError, ValueError) as exc:
         source.last_fetch_at = now
         source.freshness_note = f"Refresh failed: {exc}"
+        source.ingest_status = IngestStatus.failed
         session.commit()
         return _result(source, 0, 0, str(exc))
 
     dated = [entry.published_at for entry in entries if entry.published_at is not None]
     source.last_fetch_at = now
     source.freshness_note = freshness_warning(max(dated) if dated else None, now=now)
+    source.ingest_status = IngestStatus.ready
     added = 0
     roundup = source.feed_url in ROUNDUP_FEED_URLS
     seen: set[str] = set()
@@ -133,11 +177,17 @@ def _assessment(text: str, raw: str, error: str | None) -> CaptureAssessment:
 
 def _result(source: Source, seen: int, added: int, error: str | None) -> dict:
     priority = source.priority.value if hasattr(source.priority, "value") else source.priority
+    ingest = (
+        source.ingest_status.value
+        if hasattr(source.ingest_status, "value")
+        else source.ingest_status
+    )
     return {
         "source_id": source.id,
         "name": source.name,
         "feed_url": source.feed_url,
         "priority": priority,
+        "ingest_status": ingest,
         "items_seen": seen,
         "items_added": added,
         "freshness_note": source.freshness_note,

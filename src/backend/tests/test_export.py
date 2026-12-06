@@ -20,6 +20,8 @@ def test_export_user_notes_stay_distinct_from_source_text():
         skipped=False,
         save_worthy=True,
         share_worthy=False,
+        preference=None,
+        preference_at=None,
     )
     note = SimpleNamespace(
         id=3,

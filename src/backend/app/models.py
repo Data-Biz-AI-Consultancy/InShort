@@ -53,6 +53,18 @@ class NotionSaveStatus(enum.Enum):
     failed = "failed"
 
 
+class IngestStatus(enum.Enum):
+    pending = "pending"
+    fetching = "fetching"
+    ready = "ready"
+    failed = "failed"
+
+
+class Preference(enum.Enum):
+    useful = "useful"
+    not_useful = "not_useful"
+
+
 def _pg_enum(enum_cls: type[enum.Enum], name: str) -> Enum:
     return Enum(
         enum_cls,
@@ -65,6 +77,8 @@ source_priority = _pg_enum(SourcePriority, "source_priority")
 capture_status = _pg_enum(CaptureStatus, "capture_status")
 text_origin = _pg_enum(Origin, "text_origin")
 notion_save_status = _pg_enum(NotionSaveStatus, "notion_save_status")
+ingest_status = _pg_enum(IngestStatus, "ingest_status")
+article_preference = _pg_enum(Preference, "article_preference")
 
 
 class Source(Base):
@@ -82,6 +96,11 @@ class Source(Base):
         Boolean,
         default=True,
         server_default=text("true"),
+    )
+    ingest_status: Mapped[IngestStatus] = mapped_column(
+        ingest_status,
+        default=IngestStatus.pending,
+        server_default=text("'pending'"),
     )
     last_fetch_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     freshness_note: Mapped[str | None] = mapped_column(Text)
@@ -133,6 +152,8 @@ class Article(Base):
         default=False,
         server_default=text("false"),
     )
+    preference: Mapped[Preference | None] = mapped_column(article_preference)
+    preference_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

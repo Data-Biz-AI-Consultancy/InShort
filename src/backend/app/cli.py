@@ -1,0 +1,173 @@
+"""Thin HTTP CLI for InShort agent workflows.
+
+Run from src/backend::
+
+    python -m app.cli health
+
+Environment:
+
+- ``INSHORT_BASE_URL`` — API base (default ``http://localhost:8010``)
+- ``API_TOKEN`` or ``INSHORT_API_TOKEN`` — Bearer token for ``/api/*``
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from typing import Any
+
+import httpx
+
+DEFAULT_BASE_URL = "http://localhost:8010"
+REQUEST_TIMEOUT = 120.0
+
+
+def _base_url() -> str:
+    return os.environ.get("INSHORT_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+
+
+def _api_token() -> str | None:
+    token = os.environ.get("API_TOKEN") or os.environ.get("INSHORT_API_TOKEN")
+    if token is not None and token.strip() == "":
+        return None
+    return token
+
+
+def _auth_headers() -> dict[str, str]:
+    token = _api_token()
+    if not token:
+        return {}
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _emit(data: Any) -> None:
+    json.dump(data, sys.stdout, indent=2, default=str)
+    sys.stdout.write("\n")
+
+
+def _fail(message: str) -> None:
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def _request(
+    method: str,
+    path: str,
+    *,
+    json_body: dict[str, Any] | None = None,
+    params: dict[str, str] | None = None,
+    auth: bool = True,
+) -> httpx.Response:
+    headers = _auth_headers() if auth else {}
+    url = f"{_base_url()}{path}"
+    try:
+        with httpx.Client(timeout=REQUEST_TIMEOUT) as client:
+            response = client.request(
+                method,
+                url,
+                headers=headers,
+                json=json_body,
+                params=params,
+            )
+    except httpx.RequestError as exc:
+        _fail(f"request failed: {exc}")
+    if response.is_error:
+        body = response.text.strip()
+        detail = f": {body}" if body else ""
+        _fail(f"HTTP {response.status_code} {method} {path}{detail}")
+    return response
+
+
+def cmd_health(_args: argparse.Namespace) -> None:
+    response = _request("GET", "/health", auth=False)
+    _emit(response.json())
+
+
+def cmd_refresh(_args: argparse.Namespace) -> None:
+    response = _request("POST", "/api/ingest/refresh")
+    _emit(response.json())
+
+
+def cmd_sources(_args: argparse.Namespace) -> None:
+    response = _request("GET", "/api/sources")
+    _emit(response.json())
+
+
+def cmd_articles(args: argparse.Namespace) -> None:
+    params: dict[str, str] | None = None
+    if args.preference is not None:
+        params = {"preference": args.preference}
+    response = _request("GET", "/api/articles", params=params)
+    _emit(response.json())
+
+
+def cmd_article(args: argparse.Namespace) -> None:
+    response = _request("GET", f"/api/articles/{args.id}")
+    _emit(response.json())
+
+
+def cmd_prefer(args: argparse.Namespace) -> None:
+    response = _request(
+        "PATCH",
+        f"/api/articles/{args.id}",
+        json_body={"preference": args.preference},
+    )
+    _emit(response.json())
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="inshort",
+        description="InShort HTTP CLI (JSON on stdout).",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("health", help="GET /health (no auth)")
+
+    sub.add_parser(
+        "refresh",
+        help="POST /api/ingest/refresh (non-blocking; poll sources)",
+    )
+
+    sub.add_parser("sources", help="GET /api/sources")
+
+    articles = sub.add_parser("articles", help="GET /api/articles")
+    articles.add_argument(
+        "--preference",
+        choices=("useful", "not_useful", "none"),
+        help="Filter by agent preference",
+    )
+
+    article = sub.add_parser("article", help="GET /api/articles/{id}")
+    article.add_argument("id", type=int, help="Article id")
+
+    prefer = sub.add_parser("prefer", help="PATCH /api/articles/{id} preference")
+    prefer.add_argument("id", type=int, help="Article id")
+    prefer.add_argument(
+        "preference",
+        choices=("useful", "not_useful"),
+        help="Agent preference",
+    )
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    handlers = {
+        "health": cmd_health,
+        "refresh": cmd_refresh,
+        "sources": cmd_sources,
+        "articles": cmd_articles,
+        "article": cmd_article,
+        "prefer": cmd_prefer,
+    }
+    handlers[args.command](args)
+
+
+if __name__ == "__main__":
+    main()

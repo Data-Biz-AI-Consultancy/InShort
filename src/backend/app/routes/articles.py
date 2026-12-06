@@ -1,12 +1,15 @@
 """Queue, workspace actions, and article chat."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.errors import ConfigError, NotFoundError, UpstreamError
+from app.models import Preference
 from app.reading import (
     add_message,
     article_detail,
@@ -28,6 +31,7 @@ class ArticlePatch(BaseModel):
     skipped: bool | None = None
     save_worthy: bool | None = None
     share_worthy: bool | None = None
+    preference: Preference | None = None
 
 
 class NoteIn(BaseModel):
@@ -43,8 +47,11 @@ class DraftIn(BaseModel):
 
 
 @router.get("")
-def get_articles(session: Session = Depends(get_session)) -> list[dict]:
-    return list_articles(session)
+def get_articles(
+    preference: Literal["useful", "not_useful", "none"] | None = Query(default=None),
+    session: Session = Depends(get_session),
+) -> list[dict]:
+    return _call(lambda: list_articles(session, preference=preference))
 
 
 @router.get("/{article_id}")
