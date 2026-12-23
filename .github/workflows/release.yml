@@ -188,31 +188,3 @@ jobs:
           echo "    ${TAG}  ${VER}  production  latest"
           echo "==> InShort does not deploy. Controllers pin INSHORT_IMAGE_TAG=${TAG}"
           echo "    and INSHORT_WEB_IMAGE_TAG=${TAG}. :production and :latest are floating aliases only."
-
-  dispatch:
-    name: Dispatch Regia deploy
-    needs: [release, publish-ghcr]
-    if: ${{ inputs.dry_run != true && needs.release.outputs.new_release_published == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Dispatch deploy-release
-        env:
-          DEPLOYMENT_PAT: ${{ secrets.DEPLOYMENT_PAT }}
-          RELEASE_TAG: ${{ needs.release.outputs.new_release_git_tag }}
-          RELEASE_VERSION: ${{ needs.release.outputs.new_release_version }}
-        run: |
-          set -euo pipefail
-          if [ -z "${DEPLOYMENT_PAT}" ]; then
-            echo "DEPLOYMENT_PAT is empty; skipping repository_dispatch to Data-Biz-AI-Consultancy/Regia."
-            echo "Images are published. A private controller must pull the pin; InShort does not deploy."
-            exit 0
-          fi
-          payload="$(python3 -c 'import json,os; tag=os.environ["RELEASE_TAG"]; print(json.dumps({"event_type":"deploy-release","client_payload":{"version":os.environ["RELEASE_VERSION"],"tag":tag,"inshort_tag":tag,"service":"inshort","token":os.environ["DEPLOYMENT_PAT"]}}))')"
-          curl -L --fail-with-body \
-            -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${DEPLOYMENT_PAT}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/Data-Biz-AI-Consultancy/Regia/dispatches" \
-            -d "${payload}"
-          echo "Dispatched deploy-release to Data-Biz-AI-Consultancy/Regia for service=inshort tag=${RELEASE_TAG}."
