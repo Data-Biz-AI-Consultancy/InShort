@@ -1,4 +1,4 @@
-# Next.js standalone UI for the Hetzner pilot (ARM64-friendly).
+# Next.js standalone UI image (linux/amd64 and linux/arm64).
 FROM node:22.14.0-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -9,7 +9,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Optional; local compose passes http://localhost:8010/docs. Unset → app defaults to /docs (Caddy/pilot).
+# Optional; local compose passes http://localhost:8010/docs. Unset → app defaults to /docs (same-origin).
 ARG NEXT_PUBLIC_DOCS_URL
 ENV NEXT_PUBLIC_DOCS_URL=$NEXT_PUBLIC_DOCS_URL
 RUN npm run build

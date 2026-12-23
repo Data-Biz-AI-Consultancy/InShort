@@ -1,21 +1,25 @@
 # InShort
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes agents and the thin HTTP CLI are the primary clients. The optional Next.js UI under [src/frontend](src/frontend) matches the sources/articles/`api_keys` schema (overview, triage, sources, article detail, stats, export, Integration) and talks through a same-origin `/bff` proxy.
 
-## Agent-first online MVP
+InShort is a product repo: it publishes images and does not deploy itself.
+
+## Images and runtime
 
 | Piece | Role |
 | --- | --- |
-| Hetzner **CAX11** (Ubuntu **ARM64**) | One VM runs compose for **api** + **postgres** (+ **web** + **caddy** under the TLS profile) |
-| Public URL | Pilot: `https://inshort.databizaitech.com` (Caddy); API on loopback `127.0.0.1:8010` |
+| API image | `ghcr.io/data-biz-ai-consultancy/inshort` from the root [`Dockerfile`](Dockerfile) |
+| UI image | `ghcr.io/data-biz-ai-consultancy/inshort-web` from [`src/frontend/Dockerfile`](src/frontend/Dockerfile) |
 | Database | Postgres database **`InShort`**, schema **`InShort`** (not `public`); tables: `sources`, `articles`, `api_keys` |
 | Bearer token | `Authorization: Bearer <token>` on every `/api/*` route — env `API_TOKEN` and/or UI-minted keys; `GET /health` stays open (no error details) |
-| Optional UI | Basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`, never shown in UI); Integration mints agent keys + Ollama vault (save/clear/test) |
+| Optional UI | Reverse-proxy basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`, never shown in UI); Integration mints agent keys + Ollama vault (save/clear/test) |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
-Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the server environment or compose env files. They are not committed.
+Public demo: `https://inshort.databizaitech.com`. Self-host and image pull: [deploy/self-host.md](deploy/self-host.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (`REQUIRE_API_TOKEN=1`). Controllers pin `INSHORT_IMAGE_TAG` / `INSHORT_WEB_IMAGE_TAG` to `vX.Y.Z`.
 
-**Hetzner pilot:** see [deploy/hetzner.md](deploy/hetzner.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (`REQUIRE_API_TOKEN=1`, TLS profile, `EXPOSE_DOCS=1`). OpenAPI: [https://inshort.databizaitech.com/docs](https://inshort.databizaitech.com/docs).
+Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the host or controller environment. They are not committed.
 
 Outbound RSS/page fetches allow only public `http`/`https` targets (no private, link-local, or metadata addresses), re-check redirects, and cap response bodies.
 
@@ -29,8 +33,8 @@ python -m app.cli health
 python -m app.cli refresh
 python -m app.cli refresh-source 1
 python -m app.cli sources
-python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --priority high
-python -m app.cli source-patch 1 --name "Data Biz AI" --priority high
+python -m app.cli source-add "Example Feed" https://newsletter.example.com/feed --priority high
+python -m app.cli source-patch 1 --name "Example Feed Daily" --priority high
 python -m app.cli source-delete 1
 python -m app.cli articles --preference signal --source-id 1 --q documentation
 python -m app.cli triage --limit 20 --offset 0
@@ -44,9 +48,7 @@ python -m app.cli export --min-preference gold --limit 5
 python -m app.cli article-delete 42
 ```
 
-
-
-After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`. On the pilot, set `INSHORT_BASE_URL=https://inshort.databizaitech.com`.
+After `refresh`, poll `sources` until `ingest_status` is `ready` or `failed`. Against a hosted or self-hosted URL, set `INSHORT_BASE_URL=https://inshort.example.com`.
 
 ## Run locally
 
@@ -68,21 +70,21 @@ uvicorn app.main:app --reload --port 8010
 
 `GET http://localhost:8010/health` returns `{"status":"ok"}` when Postgres accepts connections. Startup creates schema `InShort` with `sources`, `articles`, and `api_keys`. Local `/docs` is on unless `REQUIRE_API_TOKEN=1` or `EXPOSE_DOCS=0`.
 
-Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. The default `public` schema is dropped on API startup and on fresh Postgres volumes ([docker/postgres/init/00-inshort-schema.sql](docker/postgres/init/00-inshort-schema.sql)).
+Local credentials: user `inshort`, password `inshort`, database `InShort`, schema `InShort`, port `5432`. The default `public` schema is dropped on API startup and on fresh Postgres volumes ([docker/postgres/init/00-inshort-schema.sql](docker/postgres/init/00-inshort-schema.sql)). Local containers are `inshort-postgres`, `inshort-api`, and `inshort-web`.
 
 ### Clone production data into local Postgres
 
-Prod Postgres is not on a public port. [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to the Hetzner pilot, dumps schema `InShort` via `docker compose exec` on the host, then restores into local compose (overwrites local data) and syncs `article_preference` labels (`noise`, `signal`, `gold`) plus legacy row migration. Set `HETZNER_HOST` or `INSHORT_SSH_HOST`; optional user/path/identity match the deploy defaults in [deploy/hetzner.md](deploy/hetzner.md).
+Prod Postgres is not on a public port. [scripts/db-clone-from-prod](scripts/db-clone-from-prod) SSHs to a self-hosted stack, dumps schema `InShort` via `docker compose exec` on the host, then restores into local compose (overwrites local data) and syncs `article_preference` labels (`noise`, `signal`, `gold`) plus legacy row migration. Set `INSHORT_SSH_HOST`; optional user/path/identity are documented in [deploy/self-host.md](deploy/self-host.md).
 
 ```bash
 docker compose up -d postgres
-export HETZNER_HOST=your.pilot.ip
+export INSHORT_SSH_HOST=your.host.example
 ./scripts/db-clone-from-prod   # or -y to skip the overwrite prompt
 ```
 
 ### Optional UI (local)
 
-[docker-compose.yml](docker-compose.yml) already builds `web` from [src/frontend](src/frontend) on port `3000` (`API_INTERNAL_URL=http://api:8010`, `API_TOKEN` from `.env`). After `docker compose up -d --build`, open `http://localhost:3000`.
+[docker-compose.yml](docker-compose.yml) already builds `web` from [src/frontend](src/frontend) on port `3000` (`API_INTERNAL_URL=http://inshort-api:8010`, `API_TOKEN` from `.env`). After `docker compose up -d --build`, open `http://localhost:3000`.
 
 For host-side hot reload instead of the compose image:
 
@@ -93,7 +95,7 @@ npm install
 npm run dev                  # http://localhost:3000 — browser calls /bff only
 ```
 
-Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). **Integration** (`/integration`) manages the Ollama Cloud key vault (save/clear/**Test** via `POST /api/ollama/test`), mints/revokes agent API keys, and links to Swagger (`NEXT_PUBLIC_DOCS_URL`). Pilot TLS **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host (Caddy basic-auths UI/`/bff`; generate with `caddy hash-password`, escape `$` as `$$` — see [.env.production.example](.env.production.example)).
+Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passione: void / gold / obsidian). **Integration** (`/integration`) manages the Ollama Cloud key vault (save/clear/**Test** via `POST /api/ollama/test`), mints/revokes agent API keys, and links to Swagger (`NEXT_PUBLIC_DOCS_URL`). The optional OSS TLS profile **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` (Caddy basic-auths UI/`/bff`; generate with `caddy hash-password`, escape `$` as `$$` — see [.env.production.example](.env.production.example)).
 
 ## Layout
 
@@ -103,8 +105,8 @@ Design tokens live in [src/frontend/DESIGN.md](src/frontend/DESIGN.md) (La Passi
 - [src/backend/app/cli.py](src/backend/app/cli.py) — HTTP CLI
 - [src/backend/app/feeds.py](src/backend/app/feeds.py) — verified feed seed
 - [src/frontend](src/frontend) — optional Next.js UI (incl. Integration) + `/bff` proxy
-- [docker-compose.yml](docker-compose.yml) — local containers `postgres` + `api` + `web`
-- [docker-compose.prod.yml](docker-compose.prod.yml) — pilot: `api` + `postgres` (+ `web` + `caddy` with `--profile tls`)
+- [docker-compose.yml](docker-compose.yml) — local containers `inshort-postgres` + `inshort-api` + `inshort-web`
+- [docker-compose.prod.yml](docker-compose.prod.yml) — GHCR pull: API + UI + Postgres on `jager_network` (+ `inshort-caddy` with `--profile tls`)
 - [AGENTS.md](AGENTS.md) — vibe-coding rules (single agent source of truth)
 - [.agents/skills/inshort-pilot/SKILL.md](.agents/skills/inshort-pilot/SKILL.md) — run and extend
 
@@ -154,6 +156,10 @@ cd src/frontend
 npm test
 ```
 
-Pull requests and pushes to `main` run backend pytest and frontend Vitest in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+Pull requests and pushes to `main` run backend pytest, frontend Vitest, Compose validate, and gitleaks in [.github/workflows/ci.yml](.github/workflows/ci.yml). After tests pass on `main`, CI publishes GHCR `:staging` and `:sha-<short>` for both images.
 
-**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). Conventional Commits on `main` drive the next version via semantic-release; nothing publishes on push alone. After a real release, the same workflow deploys to the Hetzner pilot with `--profile tls` when `INSHORT_DOMAIN` is set (host `.env` must include `UI_BASIC_*`; see [deploy/hetzner.md](deploy/hetzner.md) for `HETZNER_*` secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS`).
+**Releases** are manual: GitHub Actions → [Release](.github/workflows/release.yml) → Run workflow on `main` (optional dry run). Conventional Commits on `main` drive the next version via semantic-release; nothing production-tags on push alone. A real release publishes `:vX.Y.Z`, `:X.Y.Z`, `:production`, and `:latest` for both images, then dispatches `deploy-release` to the private controller when `DEPLOYMENT_PAT` is set. InShort does not SSH, rsync, or rebuild a host.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

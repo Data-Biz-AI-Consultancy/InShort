@@ -1,21 +1,35 @@
-# Hetzner / production pilot. Postgres is not published to the host.
-# TLS default (Caddy + Let’s Encrypt):
-#   cp .env.production.example .env   # set secrets + INSHORT_DOMAIN + UI basic auth
-#   docker compose -f docker-compose.prod.yml --profile tls up -d --build
+# Production stack. Pulls API + UI images from GHCR (does not build).
+# Controllers pin INSHORT_IMAGE_TAG / INSHORT_WEB_IMAGE_TAG to vX.Y.Z.
+# :production is a floating compose fallback only.
 #
-# Emergency HTTP-only (API on 8010, no Caddy / no web UI via TLS):
-#   API_HOST_BIND=0.0.0.0 and omit --profile tls
+# Hosted / Regia path (no InShort 80/443):
+#   docker network create jager_network || true
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+#   Regia Caddy reaches inshort-api:8010 and inshort-web:3000 on jager_network.
+#
+# Optional OSS self-host TLS (InShort Caddy binds 80/443):
+#   docker compose -f docker-compose.prod.yml --profile tls up -d
+#
+# Images:
+#   ghcr.io/data-biz-ai-consultancy/inshort
+#   ghcr.io/data-biz-ai-consultancy/inshort-web
 name: inshort
+
+networks:
+  jager_network:
+    external: true
 
 services:
   postgres:
-    container_name: postgres
+    container_name: inshort-postgres
     image: postgres:18.6
     command:
       [
         "postgres",
+        # Hosted Fedora box is memory-constrained; keep shared_buffers modest.
         "-c",
-        "shared_buffers=256MB",
+        "shared_buffers=128MB",
         "-c",
         "max_connections=50",
       ]
@@ -32,12 +46,16 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+    networks:
+      jager_network:
+        aliases:
+          - inshort-postgres
 
   api:
-    container_name: api
-    build: .
+    container_name: inshort-api
+    image: ghcr.io/data-biz-ai-consultancy/inshort:${INSHORT_IMAGE_TAG:-production}
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-inshort}:${POSTGRES_PASSWORD}@postgres:5432/InShort
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-inshort}:${POSTGRES_PASSWORD}@inshort-postgres:5432/InShort
       API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       REQUIRE_API_TOKEN: "1"
@@ -46,46 +64,62 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-https://ollama.com/v1}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b}
     ports:
-      # TLS profile: bind loopback only (API_HOST_BIND=127.0.0.1).
-      # Emergency HTTP-only: API_HOST_BIND=0.0.0.0 and open 8010/tcp.
+      # Loopback bind for host smoke tests. Callers on jager_network use inshort-api:8010.
       - "${API_HOST_BIND:-127.0.0.1}:8010:8010"
     depends_on:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+    networks:
+      jager_network:
+        aliases:
+          - inshort-api
 
   web:
-    profiles: ["tls"]
-    container_name: web
-    build:
-      context: ./src/frontend
-      dockerfile: Dockerfile
+    container_name: inshort-web
+    image: ghcr.io/data-biz-ai-consultancy/inshort-web:${INSHORT_WEB_IMAGE_TAG:-production}
     environment:
-      API_INTERNAL_URL: http://api:8010
+      API_INTERNAL_URL: http://inshort-api:8010
       API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
     depends_on:
       - api
     restart: unless-stopped
+    networks:
+      jager_network:
+        aliases:
+          - inshort-web
 
   caddy:
     profiles: ["tls"]
-    container_name: caddy
+    container_name: inshort-caddy
     image: caddy:2.10.2
     ports:
       - "80:80"
       - "443:443"
     environment:
       INSHORT_DOMAIN: ${INSHORT_DOMAIN:-}
-      UI_BASIC_USER: ${UI_BASIC_USER:?set UI_BASIC_USER in .env}
-      UI_BASIC_PASSWORD_HASH: ${UI_BASIC_PASSWORD_HASH:?set UI_BASIC_PASSWORD_HASH in .env}
+      # Required at runtime for --profile tls. Empty defaults so hosted `compose config/up`
+      # without the tls profile does not demand these names.
+      UI_BASIC_USER: ${UI_BASIC_USER:-}
+      UI_BASIC_PASSWORD_HASH: ${UI_BASIC_PASSWORD_HASH:-}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -z "$$UI_BASIC_USER" ] || [ -z "$$UI_BASIC_PASSWORD_HASH" ]; then
+          echo "tls profile requires UI_BASIC_USER and UI_BASIC_PASSWORD_HASH" >&2
+          exit 1
+        fi
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     depends_on:
       - api
       - web
     restart: unless-stopped
+    networks:
+      - jager_network
 
 volumes:
   inshort_postgres:

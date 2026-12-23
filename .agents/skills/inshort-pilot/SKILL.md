@@ -2,32 +2,32 @@
 name: inshort-pilot
 description: >-
   Run and extend the InShort agent-first newsletter ingest API. Use when
-  starting local Postgres and the FastAPI app, operating the HTTP CLI, deploying
-  api+postgres on Hetzner CAX11, or extending RSS ingest, sources, articles, or
+  starting local Postgres and the FastAPI app, operating the HTTP CLI, pulling
+  GHCR images for self-host, or extending RSS ingest, sources, articles, or
   preference triage on the minimal schema.
 ---
 
-# InShort personal pilot
+# InShort
 
 One Postgres database named **`InShort`** is the one local tenant. Tables live in schema **`InShort`** (not `public`): **`sources`**, **`articles`**, and **`api_keys`**. FastAPI listens on port `8010`.
 
-**Agent-first online MVP:** primary clients are Hermes agents and [src/backend/app/cli.py](../../../src/backend/app/cli.py) (or [scripts/inshort](../../../scripts/inshort)). Deploy on Hetzner **CAX11** (Ubuntu **ARM64**) with [docker-compose.prod.yml](../../../docker-compose.prod.yml) **`--profile tls`** — see [deploy/hetzner.md](../../../deploy/hetzner.md). Pilot base URL: `https://inshort.databizaitech.com` (Caddy); API binds loopback. Authenticate `/api/*` with `Authorization: Bearer <token>` — env `API_TOKEN` and/or UI-minted keys (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. Pilot OpenAPI: `/docs` (`EXPOSE_DOCS=1`).
+**Product repo:** InShort publishes `ghcr.io/data-biz-ai-consultancy/inshort` and `ghcr.io/data-biz-ai-consultancy/inshort-web` and does not deploy. Self-host with [docker-compose.prod.yml](../../../docker-compose.prod.yml) — see [deploy/self-host.md](../../../deploy/self-host.md). Controllers pin `INSHORT_IMAGE_TAG` / `INSHORT_WEB_IMAGE_TAG` to `vX.Y.Z`. Authenticate `/api/*` with `Authorization: Bearer <token>` — env `API_TOKEN` and/or UI-minted keys (`REQUIRE_API_TOKEN=1` in prod). `GET /health` stays open. Public demo: `https://inshort.databizaitech.com`. Generic self-host URL: `https://inshort.example.com`.
 
-Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): overview (`/`), triage (`/triage`), articles, sources, stats/export, Integration (`/integration`). Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN` (never shown in the UI). Integration manages the Ollama vault (save/clear/test), mints/revokes agent keys, and links to Swagger. On the pilot, Caddy basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`.
+Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): overview (`/`), triage (`/triage`), articles, sources, stats/export, Integration (`/integration`). Browser calls same-origin `/bff`; the route forwards to the API with server-only `API_TOKEN` (never shown in the UI). Integration manages the Ollama vault (save/clear/test), mints/revokes agent keys, and links to Swagger. Optional OSS TLS (`--profile tls`) basic-auths `/` + `/bff` while agents keep Bearer on `/api/*`. Hosted / controller path: attach to `jager_network`; proxy `inshort-api:8010` and `inshort-web:3000`; do not publish 80/443 from InShort.
 
 Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, live Ollama/LLM scoring in ingest, Notion, persisted summary rows, notes, messages, drafts, and settings rows. A later tenant is another database. On-demand triage briefs use Ollama Cloud (`OLLAMA_*`, `app/ollama_client.py`, `app/triage_summary.py`); responses are ephemeral. `app/ai_score.py` stays dormant for ingest (Hermes writes `ai_score` via PATCH).
 
 ## What is already here
 
-- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` plus `api` and `web`. Containers: `postgres`, `api`, `web` (prod TLS profile also adds `caddy`; keep local and prod compose files separate).
+- [docker-compose.yml](../../../docker-compose.yml) runs `postgres:18.6` with `POSTGRES_DB=InShort` plus `api` and `web`. Containers: `inshort-postgres`, `inshort-api`, `inshort-web` (prod TLS profile also adds `inshort-caddy`; keep local and prod compose files separate).
 - [src/backend/app/models.py](../../../src/backend/app/models.py) defines `sources`, `articles`, and `api_keys` under schema `InShort`. [src/backend/app/db.py](../../../src/backend/app/db.py) creates that schema, then `create_all`, then idempotent preference enum sync + legacy row migration (`useful`→`signal`, `not_useful`→`noise`).
 - [src/backend/app/main.py](../../../src/backend/app/main.py) exposes `GET /health` and the agent API. Refresh is a request, not a scheduler.
 - [src/backend/app/url_safety.py](../../../src/backend/app/url_safety.py) blocks private/link-local/metadata fetch targets; [extract.py](../../../src/backend/app/extract.py) re-validates redirects and caps bodies.
 - [src/backend/app/feeds.py](../../../src/backend/app/feeds.py) is the verified seed. Datapreneur is `high`; the others are `normal`. Data Berlin is a roundup (newsletter body only).
 - [src/frontend](../../../src/frontend) — optional schema-aligned UI (overview / triage / articles / sources / stats-export / Integration) + `/bff`; La Passione tokens in [DESIGN.md](../../../src/frontend/DESIGN.md). Agent rules live in root [AGENTS.md](../../../AGENTS.md) only.
-- [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`. Prod TLS / Release **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host before `--profile tls` (caddy `hash-password`; escape `$` as `$$` — see [.env.production.example](../../../.env.production.example)).
+- [.env.example](../../../.env.example) has `DATABASE_URL` (database `InShort`), `API_TOKEN`, and `ALLOWED_ORIGINS`. Prod TLS **requires** `UI_BASIC_USER` / `UI_BASIC_PASSWORD_HASH` on the host before `--profile tls` (caddy `hash-password`; escape `$` as `$$` — see [.env.production.example](../../../.env.production.example)). Production compose pulls GHCR and does not build.
 
-Do not scaffold this stack again. Postgres 18 mounts `/var/lib/postgresql`, not `/var/lib/postgresql/data`. Recreate the volume after renaming the database or nuking tables (`docker compose down -v`).
+Do not scaffold this stack again. Postgres 18 mounts `/var/lib/postgresql`, not `/var/lib/postgresql/data`. Recreate the volume after renaming the database or nuking tables (`docker compose down -v`). Production Postgres stays unpublished.
 
 ## Run locally
 
@@ -50,11 +50,11 @@ uvicorn app.main:app --reload --port 8010
 
 ### Clone prod → local DB
 
-Prod Postgres is not published. With local `postgres` up: `export HETZNER_HOST=…` (or `INSHORT_SSH_HOST`) then [scripts/db-clone-from-prod](../../../scripts/db-clone-from-prod) (`-y` skips the overwrite prompt). Optional `HETZNER_SSH_USER` / `HETZNER_DEPLOY_PATH` / `HETZNER_SSH_IDENTITY`. Overwrites local schema `InShort` and syncs `article_preference` labels (`noise`, `signal`, `gold`) plus legacy row migration; do not commit dumps.
+Prod Postgres is not published. With local `inshort-postgres` up: `export INSHORT_SSH_HOST=…` then [scripts/db-clone-from-prod](../../../scripts/db-clone-from-prod) (`-y` skips the overwrite prompt). Optional `INSHORT_SSH_USER` / `INSHORT_DEPLOY_PATH` / `INSHORT_SSH_IDENTITY`. Overwrites local schema `InShort` and syncs `article_preference` labels (`noise`, `signal`, `gold`) plus legacy row migration; do not commit dumps.
 
 ### Optional UI
 
-Local compose already starts `web` on `http://localhost:3000` (`API_INTERNAL_URL=http://api:8010`). For host hot reload:
+Local compose already starts `inshort-web` on `http://localhost:3000` (`API_INTERNAL_URL=http://inshort-api:8010`). For host hot reload:
 
 ```bash
 cd src/frontend
@@ -63,7 +63,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Set `API_TOKEN` in `.env.local` when the API requires Bearer (BFF only; never shown in UI). Never use `NEXT_PUBLIC_` for the token. Integration links to Swagger via `NEXT_PUBLIC_DOCS_URL` (local default `http://localhost:8010/docs`; pilot same-origin `/docs`) and mints agent keys for Hermes/CLI.
+Open `http://localhost:3000`. Set `API_TOKEN` in `.env.local` when the API requires Bearer (BFF only; never shown in UI). Never use `NEXT_PUBLIC_` for the token. Integration links to Swagger via `NEXT_PUBLIC_DOCS_URL` (local default `http://localhost:8010/docs`; same-origin reverse proxy `/docs`) and mints agent keys for Hermes/CLI.
 
 ### HTTP CLI
 
@@ -75,8 +75,8 @@ python -m app.cli health
 python -m app.cli refresh
 python -m app.cli refresh-source 1
 python -m app.cli sources
-python -m app.cli source-add "Data Biz" https://jimmypang.substack.com/feed --priority high
-python -m app.cli source-patch 1 --name "Data Biz AI" --priority high
+python -m app.cli source-add "Example Feed" https://newsletter.example.com/feed --priority high
+python -m app.cli source-patch 1 --name "Example Feed Daily" --priority high
 python -m app.cli source-delete 1
 python -m app.cli articles --preference signal --source-id 1 --q documentation
 python -m app.cli triage --limit 20 --offset 0
@@ -90,9 +90,7 @@ python -m app.cli export --min-preference gold --limit 5
 python -m app.cli article-delete 1
 ```
 
-
-
-On the Hetzner pilot: `export INSHORT_BASE_URL=https://inshort.databizaitech.com`.
+Against a hosted or self-hosted URL: `export INSHORT_BASE_URL=https://inshort.example.com`.
 
 ## Schema
 
@@ -106,7 +104,7 @@ Modules stay under about 400 lines: `ingest`, `extract`, `url_safety`, `feed_par
 
 ## API
 
-**Auth:** `Authorization: Bearer <token>` on `/api/*` — env `API_TOKEN` and/or non-revoked minted keys. `GET /health` is open. Pilot OpenAPI: `https://inshort.databizaitech.com/docs` (`EXPOSE_DOCS=1`).
+**Auth:** `Authorization: Bearer <token>` on `/api/*` — env `API_TOKEN` and/or non-revoked minted keys. `GET /health` is open. Self-host OpenAPI: `https://inshort.example.com/docs` when `EXPOSE_DOCS=1`.
 
 - `GET /api/api-keys` → `{id, name, prefix, created_at, revoked_at}[]` (never plaintext)
 - `POST /api/api-keys` `{name?}` → same fields + `token` (full, once); deletes any prior active key (single active)
@@ -148,8 +146,8 @@ cd src/frontend
 npm test
 ```
 
-Pull requests and pushes to `main` run backend pytest and frontend Vitest in [.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
+Pull requests and pushes to `main` run gitleaks, backend pytest, frontend Vitest, and Compose validate in [.github/workflows/ci.yml](../../../.github/workflows/ci.yml). After tests pass on `main`, CI publishes GHCR `:staging` and `:sha-<short>` for both images.
 
-**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run / skip deploy). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release then SSH/rsync-deploys to Hetzner with `--profile tls` and recreates `api` + `web` + `caddy` when `INSHORT_DOMAIN` is set (preflights `UI_BASIC_*` on the host; `HETZNER_*` Actions secrets, including pinned `HETZNER_SSH_KNOWN_HOSTS` — see [deploy/hetzner.md](../../../deploy/hetzner.md)). Do not auto-publish on push.
+**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release publishes `:vX.Y.Z`, `:X.Y.Z`, `:production`, and `:latest` for both images, then dispatches `deploy-release` (`service=inshort`) to the private controller when `DEPLOYMENT_PAT` is set. InShort does not SSH, rsync, or rebuild a host. Do not auto-publish production tags on push.
 
 When the schema, tooling, or run steps change, update this skill, [README.md](../../../README.md), and root [AGENTS.md](../../../AGENTS.md) together. Text files end with exactly one newline.

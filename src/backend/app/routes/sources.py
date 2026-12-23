@@ -19,7 +19,7 @@ class SourceCreate(BaseModel):
     feed_url: str = Field(
         min_length=1,
         description="RSS/Atom feed URL (Substack: https://….substack.com/feed).",
-        examples=["https://jimmypang.substack.com/feed"],
+        examples=["https://newsletter.example.com/feed"],
     )
     priority: SourcePriority = Field(
         default=SourcePriority.normal,

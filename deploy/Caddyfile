@@ -3,19 +3,19 @@
 
 	# Agents / CLI keep Bearer auth on the API (no basic auth).
 	handle /health {
-		reverse_proxy api:8010
+		reverse_proxy inshort-api:8010
 	}
 	handle /docs* {
-		reverse_proxy api:8010
+		reverse_proxy inshort-api:8010
 	}
 	handle /redoc* {
-		reverse_proxy api:8010
+		reverse_proxy inshort-api:8010
 	}
 	handle /openapi.json {
-		reverse_proxy api:8010
+		reverse_proxy inshort-api:8010
 	}
 	handle /api/* {
-		reverse_proxy api:8010
+		reverse_proxy inshort-api:8010
 	}
 
 	# Browser UI + same-origin BFF behind Caddy basic auth.
@@ -23,6 +23,6 @@
 		basic_auth {
 			{$UI_BASIC_USER} {$UI_BASIC_PASSWORD_HASH}
 		}
-		reverse_proxy web:3000
+		reverse_proxy inshort-web:3000
 	}
 }
