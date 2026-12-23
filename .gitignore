@@ -1,4 +1,8 @@
 .env
+.env.local
+.env*.local
+src/frontend/.env.local
+*.tsbuildinfo
 .venv/
 __pycache__/
 *.py[cod]

@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api/ingest", tags=["ingest"])
 class UrlIn(BaseModel):
     url: str = Field(
         description="Single article page URL (not an RSS feed).",
-        examples=["https://jimmypang.substack.com/p/your-ai-strategy-has-a-documentation"],
+        examples=["https://newsletter.example.com/p/example-article"],
     )
 
 

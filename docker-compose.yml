@@ -2,12 +2,12 @@
 # parent directory, not /var/lib/postgresql/data.
 # Embeddings are out of this prototype. A later migration can move this same
 # database to the pgvector image and add vector columns.
-# Compose project name is lowercase; containers are named postgres, api, and web.
+# Compose project name is lowercase; containers are named inshort-*.
 name: inshort
 
 services:
   postgres:
-    container_name: postgres
+    container_name: inshort-postgres
     image: postgres:18.6
     command:
       [
@@ -30,12 +30,12 @@ services:
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
 
   api:
-    container_name: api
+    container_name: inshort-api
     build: .
     ports:
       - "8010:8010"
     environment:
-      DATABASE_URL: postgresql+psycopg://inshort:inshort@postgres:5432/InShort
+      DATABASE_URL: postgresql+psycopg://inshort:inshort@inshort-postgres:5432/InShort
       # Local default so BFF + agent-key auth stay on when .env leaves API_TOKEN blank.
       # Override in .env for a private secret; never use this default in prod.
       API_TOKEN: ${API_TOKEN:-dev-inshort-local}
@@ -48,7 +48,7 @@ services:
     restart: unless-stopped
 
   web:
-    container_name: web
+    container_name: inshort-web
     build:
       context: ./src/frontend
       dockerfile: Dockerfile
@@ -58,7 +58,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      API_INTERNAL_URL: http://api:8010
+      API_INTERNAL_URL: http://inshort-api:8010
       API_TOKEN: ${API_TOKEN:-dev-inshort-local}
       NEXT_PUBLIC_DOCS_URL: http://localhost:8010/docs
     depends_on:

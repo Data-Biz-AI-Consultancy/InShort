@@ -1,0 +1,35 @@
+title = "InShort gitleaks config"
+
+[extend]
+useDefault = true
+
+# Known false positives only. Do not allowlist real secrets.
+
+[[allowlists]]
+description = "sessionStorage key names (not secrets)"
+paths = ['''src/frontend/lib/ollama-key-vault\.ts''']
+regexTarget = "match"
+regexes = [
+  '''inshort\.ollama_wrap\.v1''',
+  '''inshort\.ollama_api_key\.v1''',
+]
+
+[[allowlists]]
+description = "documentation placeholder Bearer tokens"
+regexTarget = "match"
+regexes = [
+  '''YOUR_API_TOKEN''',
+  '''<API_TOKEN>''',
+]
+
+[[allowlists]]
+description = "fake tokens in frontend tests"
+paths = ['''src/frontend/tests/''']
+regexTarget = "match"
+regexes = [
+  '''abcd1234-one-time-secret''',
+  '''rotateme-new-secret-once''',
+  '''xyz98765-full-token-once''',
+  '''rot98765-rotated-once''',
+  '''tok12345-secret''',
+]
