@@ -1,3 +1,10 @@
+## [1.7.1](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.7.0...v1.7.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* publish GHCR images only from the Release workflow ([928011c](https://github.com/Data-Biz-AI-Consultancy/InShort/commit/928011c1619ec68e9130b0f4ff249986d2f39137))
+
 # [1.7.0](https://github.com/Data-Biz-AI-Consultancy/InShort/compare/v1.6.0...v1.7.0) (2026-12-06)
 
 
