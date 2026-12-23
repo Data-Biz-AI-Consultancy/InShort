@@ -148,6 +148,6 @@ npm test
 
 Pull requests and pushes to `main` run gitleaks, backend pytest, frontend Vitest, and Compose validate in [.github/workflows/ci.yml](../../../.github/workflows/ci.yml). After tests pass on `main`, CI publishes GHCR `:staging` and `:sha-<short>` for both images.
 
-**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release publishes `:vX.Y.Z`, `:X.Y.Z`, `:production`, and `:latest` for both images, then dispatches `deploy-release` (`service=inshort`) to the private controller when `DEPLOYMENT_PAT` is set. InShort does not SSH, rsync, or rebuild a host. Do not auto-publish production tags on push.
+**Releases** are manual only: Actions → [Release](../../../.github/workflows/release.yml) → Run workflow on `main` (optional dry run). [semantic-release](../../../.releaserc.json) versions from Conventional Commits; a real release publishes `:vX.Y.Z`, `:X.Y.Z`, `:production`, and `:latest` for both images. InShort does not SSH, rsync, rebuild a host, or dispatch a controller deploy. Do not auto-publish production tags on push.
 
 When the schema, tooling, or run steps change, update this skill, [README.md](../../../README.md), and root [AGENTS.md](../../../AGENTS.md) together. Text files end with exactly one newline.
