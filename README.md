@@ -17,7 +17,7 @@ InShort is a product repo: it publishes images and does not deploy itself.
 | Optional UI | Reverse-proxy basic-auth on `/` and `/bff`; BFF injects server-only `API_TOKEN` (never `NEXT_PUBLIC_`, never shown in UI); Integration mints agent keys + Ollama vault (save/clear/test) |
 | [src/backend/app/cli.py](src/backend/app/cli.py) | JSON CLI over HTTP — [scripts/inshort](scripts/inshort) from repo root |
 
-Public demo: `https://inshort.databizaitech.com`. Self-host and image pull: [deploy/self-host.md](deploy/self-host.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (`REQUIRE_API_TOKEN=1`). Controllers pin `INSHORT_IMAGE_TAG` / `INSHORT_WEB_IMAGE_TAG` to `vX.Y.Z`.
+Public demo: `https://app.inshort.databizaitech.com`. Self-host and image pull: [deploy/self-host.md](deploy/self-host.md) and [docker-compose.prod.yml](docker-compose.prod.yml) (`REQUIRE_API_TOKEN=1`). Controllers pin `INSHORT_IMAGE_TAG` / `INSHORT_WEB_IMAGE_TAG` to `vX.Y.Z`.
 
 Deploy secrets (`DATABASE_URL`, `API_TOKEN`, etc.) live in the host or controller environment. They are not committed.
 
