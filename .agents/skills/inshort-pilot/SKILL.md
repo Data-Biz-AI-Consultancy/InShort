@@ -17,7 +17,7 @@ Optional schema-aligned Next.js UI in [src/frontend](../../../src/frontend): ove
 
 Out of this prototype: credits, MCP, accounts, `user_id`, row-level security, embeddings, `pgvector`, live Ollama/LLM scoring in ingest, Notion, persisted summary rows, notes, messages, drafts, and settings rows. A later tenant is another database. On-demand triage briefs use Ollama Cloud (`OLLAMA_*`, `app/ollama_client.py`, `app/triage_summary.py`); responses are ephemeral. `app/ai_score.py` stays dormant for ingest (Hermes writes `ai_score` via PATCH).
 
-[Horizon](https://github.com/Thysrael/Horizon) is a reference for later InShort work. See [docs/horizon.md](../../../docs/horizon.md). Current schema and ingest rules stay until codice OD-17 closes. Horizon is inspiration, not the preferred InShort workflow.
+[Horizon](https://github.com/Thysrael/Horizon) is the product-direction study for InShort. See [docs/horizon.md](../../../docs/horizon.md). Current schema and ingest rules stay until codice OD-17 closes.
 
 ## What is already here
 
