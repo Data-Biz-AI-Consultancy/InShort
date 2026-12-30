@@ -10,7 +10,7 @@ InShort is a **product repo**. It publishes GHCR images (`ghcr.io/data-biz-ai-co
 
 Do not add Free/Paid plans, credits, admin usage, MCP, direct LinkedIn or Substack publishing, Hacker News, email digests, semantic search, multi-user auth, Ollama/Notion tables, or the old reading-loop tables (`summaries`, `notes`, `messages`, `drafts`, `notion_saves`, `settings`) unless the product scope explicitly expands again. Hermes queue rank uses `articles.ai_score` (PATCH) plus preference-derived `source_quality` on list/triage; ingest does not call LLMs. On-demand triage executive summaries use Ollama Cloud via `OLLAMA_*` and `app/triage_summary.py` (ephemeral API response only). The API accepts optional per-request `ollama_api_key` on that route and on `POST /api/ollama/test` (key probe); never persist or echo it. `app/ai_score.py` remains dormant for ingest scoring.
 
-[Horizon](https://github.com/Thysrael/Horizon) is the product-direction study for InShort. See [docs/horizon.md](docs/horizon.md). Current schema, API, and ingest rules stay until [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md) closes.
+[Horizon](https://github.com/Thysrael/Horizon) is a reference for later InShort work. See [docs/horizon.md](docs/horizon.md). Current schema, API, and ingest rules stay until [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md) closes. Horizon is inspiration, not the preferred InShort workflow.
 
 ## Optional schema-aligned UI
 

@@ -1,6 +1,6 @@
-# Horizon as InShort inspiration
+# Horizon as an InShort reference
 
-Horizon is the product-direction study for InShort. The maintained upstream is [Thysrael/Horizon](https://github.com/Thysrael/Horizon) (MIT). Org architecture records this as a proposed study in [codice RFC 0006](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/rfc/0006-inshort-horizon-reference.md) and leaves the implementation base open in [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md).
+Horizon is a reference for later InShort work. The maintained upstream is [Thysrael/Horizon](https://github.com/Thysrael/Horizon) (MIT). Org architecture records this as a proposed study in [codice RFC 0006](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/rfc/0006-inshort-horizon-reference.md) and leaves later borrowing open in [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md).
 
 This page documents a 2026-12-30 local evaluation. It does not change the current InShort runtime.
 
@@ -20,7 +20,7 @@ That loop is a useful briefing machine. It is a scheduled CLI digest with files 
 
 A local [Thysrael/Horizon](https://github.com/Thysrael/Horizon) checkout generated a one-day English briefing from Hacker News plus newsletter and blog RSS feeds, scored with Ollama Cloud `gemma4:31b`. The run completed and produced ranked stories with summaries, background, and discussion notes.
 
-The owner reviewed that instance and said it does not work the way they like. Horizon is still good inspiration. Current InShort is a persistent agent-first queue: Postgres sources and articles, preference triage, HTTP/CLI for Hermes, and an optional UI. The likely next step is to fork Horizon or use it as the base to build InShort on. That choice stays open.
+The owner reviewed that instance and a later architecture crawl, and said it does not work the way they want InShort to be. Horizon is a scheduled CLI briefing. Current InShort is a persistent agent-first queue: Postgres sources and articles, preference triage, HTTP/CLI for Hermes, and an optional UI.
 
 ## What to borrow later
 
@@ -43,11 +43,10 @@ Until [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/o
 
 ## Open choice
 
-[OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md) asks what InShort should use as its implementation base:
+[OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md) asks how InShort should later use Horizon:
 
-- fork Horizon and rebuild the InShort contract on that fork
-- use Horizon as the base and build InShort on top of it
 - keep this codebase and borrow Horizon patterns
+- fork Horizon and rebuild the InShort contract on that fork
 - vendor selected Horizon pipeline stages into this repo
 
-The 2026-12-30 evaluation treats Horizon as inspiration and a candidate base. InShort image names stay `ghcr.io/data-biz-ai-consultancy/inshort` and `inshort-web` until [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md) closes.
+The 2026-12-30 evaluation prefers the current InShort workflow. Horizon stays the reference. InShort image names stay `ghcr.io/data-biz-ai-consultancy/inshort` and `inshort-web`.
