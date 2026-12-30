@@ -20,7 +20,7 @@ That loop is a useful briefing machine. It is a scheduled CLI digest with files 
 
 A local [Thysrael/Horizon](https://github.com/Thysrael/Horizon) checkout generated a one-day English briefing from Hacker News plus newsletter and blog RSS feeds, scored with Ollama Cloud `gemma4:31b`. The run completed and produced ranked stories with summaries, background, and discussion notes.
 
-The owner reviewed that instance and said it does not work the way they like. Horizon is still good inspiration. Current InShort is a persistent agent-first queue: Postgres sources and articles, preference triage, HTTP/CLI for Hermes, and an optional UI. The likely next step is to fork Horizon or use it as the base to build InShort on. That choice stays open.
+The owner reviewed that instance and a later architecture crawl, and said it does not work the way they want InShort to be. Horizon is a scheduled CLI briefing. Current InShort is a persistent agent-first queue: Postgres sources and articles, preference triage, HTTP/CLI for Hermes, and an optional UI.
 
 ## What to borrow later
 
@@ -49,4 +49,4 @@ Until [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/o
 - fork Horizon and rebuild the InShort contract on that fork
 - vendor selected Horizon pipeline stages into this repo
 
-The 2026-12-30 evaluation treats Horizon as inspiration and a candidate base. InShort image names stay `ghcr.io/data-biz-ai-consultancy/inshort` and `inshort-web` until [OD-17](https://github.com/Data-Biz-AI-Consultancy/codice/blob/main/docs/open-decisions.md) closes.
+The 2026-12-30 evaluation prefers the current InShort workflow. Horizon stays the reference. InShort image names stay `ghcr.io/data-biz-ai-consultancy/inshort` and `inshort-web`.

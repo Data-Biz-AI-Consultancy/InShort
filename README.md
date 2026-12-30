@@ -6,7 +6,7 @@ Agent-first newsletter ingest API. One Postgres database is one tenant. Hermes a
 
 InShort is a product repo: it publishes images and does not deploy itself.
 
-[Horizon](https://github.com/Thysrael/Horizon) is the product-direction study for InShort. The 2026-12-30 local evaluation is in [docs/horizon.md](docs/horizon.md). A Horizon fork or Horizon-based rebuild stays open.
+[Horizon](https://github.com/Thysrael/Horizon) is a reference for later InShort work. The 2026-12-30 local evaluation is in [docs/horizon.md](docs/horizon.md). Current schema, API, and images stay; Horizon is inspiration, not the preferred InShort workflow.
 
 ## Images and runtime
 
